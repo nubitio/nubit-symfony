@@ -114,6 +114,9 @@ final class ModuleWiringTest extends IntegrationTestCase
         $this->boot(
             [NubitAdminBundle::class],
             [
+                // Said out loud: whether FrameworkBundle turns the mailer on by itself when the package is
+                // installed depends on its version, and this test is about the application that has none.
+                'framework' => ['mailer' => ['enabled' => false]],
                 'nubit_admin' => $this->config(['notification' => true]),
             ],
             self::fixtureMapping(),

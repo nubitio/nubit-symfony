@@ -53,7 +53,10 @@ final readonly class ExportJobController
 
         // The grid's own query parameters, carried through unchanged so the file
         // contains what the user was looking at.
-        $filters = $request->query->all();
+        $filters = [];
+        foreach ($request->query->all() as $name => $value) {
+            $filters[(string) $name] = $value;
+        }
 
         $job = $this->exports->queue(
             $resourceClass,

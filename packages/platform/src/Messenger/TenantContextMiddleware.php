@@ -22,7 +22,52 @@ final readonly class TenantContextMiddleware implements MiddlewareInterface
         private ?TenantRuntime $tenantRuntime = null,
     ) {}
 
+    /**
+     * Runs the rest of the stack in the message's tenant, then leaves the context as it found it.
+     *
+     * A worker starts with no tenant, so it ends with none. A message dispatched from inside a request or a
+     * command (handled in the same process, or only routed to a transport) must not take the caller's tenant
+     * away: whatever runs after the dispatch still belongs to that tenant.
+     */
     public function handle(Envelope $envelope, StackInterface $stack): Envelope
+    {
+        $callerTenant = $this->tenantContext->getTenantName();
+        if ($callerTenant === null || $callerTenant === '') {
+            return $this->handleInMessageTenant($envelope, $stack);
+        }
+
+        $caller = [
+            'tenantId' => $this->tenantContext->getTenantId(),
+            'tenantDomain' => $this->tenantContext->getTenantDomain(),
+            'requestId' => $this->tenantContext->getRequestId(),
+            'actorIdentifier' => $this->tenantContext->getActorIdentifier(),
+            'channel' => $this->tenantContext->getChannel(),
+            'commandName' => $this->tenantContext->getCommandName(),
+        ];
+        $messageTenant = $envelope->last(TenantStamp::class)?->tenantName;
+
+        try {
+            return $this->handleInMessageTenant($envelope, $stack);
+        } finally {
+            // The connection only moved if the message belongs to another tenant, or the switcher was reset.
+            if (
+                $this->tenantConnectionSwitcher instanceof ResettableTenantConnectionSwitcherInterface
+                || $messageTenant !== null && $messageTenant !== '' && $messageTenant !== $callerTenant
+            ) {
+                $this->tenantConnectionSwitcher->switchConnection($callerTenant);
+            }
+
+            $this->tenantContext->setTenant(
+                $caller['tenantId'],
+                $callerTenant,
+                $caller['tenantDomain'],
+                $caller['requestId'],
+            );
+            $this->tenantContext->setActor($caller['actorIdentifier'], $caller['channel'], $caller['commandName']);
+        }
+    }
+
+    private function handleInMessageTenant(Envelope $envelope, StackInterface $stack): Envelope
     {
         /** @var TenantStamp|null $stamp */
         $stamp = $envelope->last(TenantStamp::class);

@@ -57,9 +57,12 @@ final class NubitSequenceBundleTest extends TestCase
 
         $prepended = $container->getExtensionConfig('doctrine');
         self::assertCount(1, $prepended);
-        self::assertIsArray($prepended[0]['orm']['mappings'] ?? null);
+        $orm = $prepended[0]['orm'] ?? null;
+        self::assertIsArray($orm);
+        $mappings = $orm['mappings'] ?? null;
+        self::assertIsArray($mappings);
 
-        return $prepended[0]['orm']['mappings'];
+        return $mappings;
     }
 
     /** @param array<string, mixed> $config */
