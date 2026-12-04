@@ -125,6 +125,94 @@ final class TenantMiddlewareTest extends TestCase
         self::assertNull($context->getChannel());
     }
 
+    /**
+     * A message dispatched while a request is being served is handled, or only routed, inside that request:
+     * what the request does afterwards (feature checks, audit, further writes) still belongs to its tenant.
+     */
+    public function testContextMiddlewareGivesTheCallerItsTenantBackAfterAMessageOfTheSameTenant(): void
+    {
+        $context = new TenantContext();
+        $context->setTenant(42, 'acme', 'acme.example.test', 'req-42');
+        $context->setActor('user:99', 'http', null);
+        $switcher = new RecordingTenantConnectionSwitcher();
+
+        $channelSeenByHandler = null;
+        (new TenantContextMiddleware($context, $switcher))->handle(
+            new Envelope(new \stdClass(), [
+                new TenantStamp(42, 'acme', 'acme.example.test', 'req-42'),
+                new ActorStamp('user:99', 'http', null),
+            ]),
+            $this->capturingStack(static function () use ($context, &$channelSeenByHandler): void {
+                $channelSeenByHandler = $context->getChannel();
+            }),
+        );
+
+        self::assertSame('messenger', $channelSeenByHandler);
+        self::assertSame(42, $context->getTenantId());
+        self::assertSame('acme', $context->getTenantName());
+        self::assertSame('acme.example.test', $context->getTenantDomain());
+        self::assertSame('req-42', $context->getRequestId());
+        self::assertSame('user:99', $context->getActorIdentifier());
+        self::assertSame('http', $context->getChannel());
+        // Same tenant: the connection is pointed at it for the handler and not moved again afterwards.
+        self::assertSame(['acme'], $switcher->tenants);
+    }
+
+    public function testContextMiddlewareGivesTheCallerItsTenantBackAfterAMessageWithoutTenant(): void
+    {
+        $context = new TenantContext();
+        $context->setTenant(42, 'acme', null, null);
+        $context->setActor('user:99', 'http', null);
+        $switcher = new RecordingTenantConnectionSwitcher();
+
+        (new TenantContextMiddleware($context, $switcher))->handle(
+            new Envelope(new \stdClass()),
+            $this->passthroughStack(),
+        );
+
+        self::assertSame('acme', $context->getTenantName());
+        self::assertSame('http', $context->getChannel());
+        self::assertSame([], $switcher->tenants);
+    }
+
+    public function testContextMiddlewareReturnsToTheCallerTenantAfterAMessageOfAnotherTenant(): void
+    {
+        $context = new TenantContext();
+        $context->setTenant(42, 'acme', null, null);
+        $switcher = new RecordingTenantConnectionSwitcher();
+
+        $tenantSeenByHandler = null;
+        (new TenantContextMiddleware($context, $switcher))->handle(
+            new Envelope(new \stdClass(), [new TenantStamp(7, 'globex', null, null)]),
+            $this->capturingStack(static function () use ($context, &$tenantSeenByHandler): void {
+                $tenantSeenByHandler = $context->getTenantName();
+            }),
+        );
+
+        self::assertSame('globex', $tenantSeenByHandler);
+        self::assertSame(42, $context->getTenantId());
+        self::assertSame('acme', $context->getTenantName());
+        self::assertSame(['globex', 'acme'], $switcher->tenants);
+    }
+
+    public function testContextMiddlewareGivesTheCallerItsTenantBackWhenTheHandlerFails(): void
+    {
+        $context = new TenantContext();
+        $context->setTenant(42, 'acme', null, null);
+
+        try {
+            (new TenantContextMiddleware($context, new RecordingTenantConnectionSwitcher()))->handle(new Envelope(
+                new \stdClass(),
+                [new TenantStamp(42, 'acme', null, null)],
+            ), $this->throwingStack(new \RuntimeException('handler failed')));
+            self::fail('Expected handler exception to bubble.');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('handler failed', $exception->getMessage());
+        }
+
+        self::assertSame('acme', $context->getTenantName());
+    }
+
     private function passthroughStack(): StackInterface
     {
         return $this->stackReturning(new class() implements MiddlewareInterface {
