@@ -1,4 +1,8 @@
 /vendor/
+# Each package can be installed on its own for isolated tests; that install is
+# never part of the package (it would ship to every consumer through the split).
+/packages/*/vendor/
+/packages/*/composer.lock
 /var/
 composer.lock
 *.cache
