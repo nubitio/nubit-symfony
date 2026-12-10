@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nubit\AdminBundle\Identity\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Nubit\AdminBundle\Auth\JWTAuthenticator;
 use Nubit\AdminBundle\Identity\ApiKeyManager;
 use Nubit\AdminBundle\Identity\Entity\ApiKey;
 use Nubit\AdminBundle\Identity\Exception\IdentityException;
@@ -285,13 +286,20 @@ final readonly class IdentityController
 
     // ── Sessions ──────────────────────────────────────────────────────────
 
-    public function listSessions(): JsonResponse
+    public function listSessions(Request $request): JsonResponse
     {
         $identifier = $this->currentUserIdentifier();
+
+        // The session the user is reading from is the one whose refresh token
+        // came with the request. Without it the list marks no session as
+        // current, and "close the others" closes this one too.
+        $refreshToken = $request->cookies->get(JWTAuthenticator::REFRESH_COOKIE);
+        $currentHash = \is_string($refreshToken) && '' !== $refreshToken ? hash('sha256', $refreshToken) : null;
 
         return new JsonResponse([
             'sessions' => array_map(fn($session): array => $this->sessions->describe(
                 $session,
+                $currentHash,
             ), $this->sessions->activeFor($identifier)),
         ]);
     }
