@@ -252,7 +252,7 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
             'common.state.down' => 'Caído',
         ]);
 
-        self::assertSame(['online' => 'Activo', 'offline' => 'Caído'], $property['x-crud']['labelByValue']);
+        self::assertSame(['labelByValue' => ['online' => 'Activo', 'offline' => 'Caído']], $property['x-crud']);
     }
 
     public function testNoTranslationsLeaveTheHintsUntouched(): void
