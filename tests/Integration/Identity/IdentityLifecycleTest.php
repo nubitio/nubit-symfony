@@ -698,6 +698,31 @@ final class IdentityLifecycleTest extends IntegrationTestCase
         self::assertNotEmpty($payload['sessions']);
     }
 
+    public function testTheSessionInUseIsMarkedCurrent(): void
+    {
+        $this->login();
+        $cookies = [];
+        foreach ($this->login()->headers->getCookies() as $cookie) {
+            $cookies[$cookie->getName()] = (string) $cookie->getValue();
+        }
+        self::assertArrayHasKey(JWTAuthenticator::REFRESH_COOKIE, $cookies);
+
+        $payload = $this->json($this->send(
+            'GET',
+            '/api/auth/sessions',
+            token: $cookies[JWTAuthenticator::AUTH_COOKIE] ?? null,
+            cookies: [JWTAuthenticator::REFRESH_COOKIE => $cookies[JWTAuthenticator::REFRESH_COOKIE]],
+        ));
+
+        self::assertIsArray($payload['sessions']);
+        $current = array_filter(
+            $payload['sessions'],
+            static fn(mixed $s): bool => \is_array($s) && true === ($s['current'] ?? null),
+        );
+        self::assertCount(1, $current, 'exactly the session of this request is current');
+        self::assertGreaterThan(1, \count($payload['sessions']));
+    }
+
     public function testASessionCanBeClosedIndividually(): void
     {
         $this->login();
@@ -883,13 +908,17 @@ final class IdentityLifecycleTest extends IntegrationTestCase
         return $user;
     }
 
-    /** @param array<string, mixed> $body */
+    /**
+     * @param array<string, mixed>  $body
+     * @param array<string, string> $cookies
+     */
     private function send(
         string $method,
         string $path,
         array $body = [],
         ?string $token = null,
         ?string $apiKey = null,
+        array $cookies = [],
     ): Response {
         $this->entityManager()->clear();
 
@@ -905,7 +934,7 @@ final class IdentityLifecycleTest extends IntegrationTestCase
             $path,
             $method,
             [],
-            [],
+            $cookies,
             [],
             $server,
             [] === $body ? null : json_encode($body, JSON_THROW_ON_ERROR),
