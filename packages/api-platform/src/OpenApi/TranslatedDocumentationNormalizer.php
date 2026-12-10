@@ -28,6 +28,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *     the frontend can render a select control instead of a free-text input.
  *     (Hydra docs don't carry OpenAPI enums natively.)
  *
+ *     Each value of such a list is labelled from the translation key
+ *     "<property key>.options.<value>" (e.g. "server.status.options.online"
+ *     next to "server.status.label") into x-crud.labelByValue, which the
+ *     frontend uses for the grid cell, the filter and the select. An explicit
+ *     labelByValue entry wins; one that looks like a key is translated.
+ *
  *  4. ApiResource extraProperties['x-crud']['formLayout'] is injected as a
  *     class-level "x-crud-layout" key so the frontend can build sectioned or
  *     tabbed forms entirely from the API doc.
@@ -130,6 +136,9 @@ final class TranslatedDocumentationNormalizer implements NormalizerInterface
                             $this->injectXCrud($fqcn, $propertyName, $supportedProperty);
                         }
                     }
+
+                    // ── 3. Label enum values from "<key>.options.<value>" ──────
+                    $this->labelEnumOptions($supportedProperty, $descriptionKey, $locale);
                 }
                 unset($supportedProperty);
             }
@@ -243,6 +252,59 @@ final class TranslatedDocumentationNormalizer implements NormalizerInterface
 
         if (isset($openapiContext['enum']) && \is_array($openapiContext['enum'])) {
             $supportedProperty['enum'] = \array_values($openapiContext['enum']);
+        }
+    }
+
+    /**
+     * Fill x-crud.labelByValue for an enum property whose description is a
+     * translation key: "server.status.label" looks up
+     * "server.status.options.<value>" for every value. Untranslated values are
+     * left out, so the frontend humanises them as before.
+     *
+     * @param array<mixed> $supportedProperty
+     */
+    private function labelEnumOptions(array &$supportedProperty, string $descriptionKey, string $locale): void
+    {
+        $values = $supportedProperty['enum'] ?? null;
+        $description = $supportedProperty[$descriptionKey] ?? null;
+        if (!\is_array($values) || $values === [] || !\is_string($description)) {
+            return;
+        }
+
+        $crud = $supportedProperty['x-crud'] ?? [];
+        if (!\is_array($crud)) {
+            return;
+        }
+        $explicit = \is_array($crud['labelByValue'] ?? null) ? $crud['labelByValue'] : [];
+        $base = $this->looksLikeTranslationKey($description) ? \preg_replace('/\.label$/', '', $description) : null;
+
+        $labels = [];
+        foreach ($values as $value) {
+            if (!\is_string($value) && !\is_int($value)) {
+                continue;
+            }
+            $value = (string) $value;
+            $given = $explicit[$value] ?? null;
+            if (\is_string($given) && $given !== '') {
+                $labels[$value] = $this->looksLikeTranslationKey($given)
+                    ? $this->translator->trans($given, [], 'api', $locale)
+                    : $given;
+
+                continue;
+            }
+            if ($base === null) {
+                continue;
+            }
+            $key = $base . '.options.' . $value;
+            $translated = $this->translator->trans($key, [], 'api', $locale);
+            if ($translated !== $key) {
+                $labels[$value] = $translated;
+            }
+        }
+
+        if ($labels !== []) {
+            $crud['labelByValue'] = $labels;
+            $supportedProperty['x-crud'] = $crud;
         }
     }
 

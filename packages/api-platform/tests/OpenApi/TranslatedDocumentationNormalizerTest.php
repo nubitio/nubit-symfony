@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Nubit\ApiPlatform\Tests\OpenApi;
 
+use ApiPlatform\Metadata\ApiProperty;
+use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Property\Factory\PropertyMetadataFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceMetadataCollectionFactoryInterface;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
+use ApiPlatform\Metadata\Resource\ResourceMetadataCollection;
 use ApiPlatform\Metadata\Resource\ResourceNameCollection;
 use Nubit\ApiPlatform\OpenApi\TranslatedDocumentationNormalizer;
 use PHPUnit\Framework\TestCase;
@@ -217,5 +220,94 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
         $normalizer->normalize(new \stdClass());
 
         self::assertSame('en', $translatedLocale);
+    }
+
+    // ── enum option labels ────────────────────────────────────────────────────
+
+    public function testEnumValuesAreLabelledFromOptionKeys(): void
+    {
+        $property = $this->normalizeEnumProperty(openapiContext: [
+            'enum' => ['online', 'offline', 'maintenance'],
+            'x-crud' => ['presentation' => 'badge'],
+        ], translations: [
+            'server.status.label' => 'Estado',
+            'server.status.options.online' => 'En línea',
+            'server.status.options.offline' => 'Sin conexión',
+        ]);
+
+        self::assertSame(['online', 'offline', 'maintenance'], $property['enum']);
+        self::assertSame(
+            ['presentation' => 'badge', 'labelByValue' => ['online' => 'En línea', 'offline' => 'Sin conexión']],
+            $property['x-crud'],
+        );
+    }
+
+    public function testAnExplicitLabelWinsAndAKeyInItIsTranslated(): void
+    {
+        $property = $this->normalizeEnumProperty(openapiContext: [
+            'enum' => ['online', 'offline'],
+            'x-crud' => ['labelByValue' => ['online' => 'Activo', 'offline' => 'common.state.down']],
+        ], translations: [
+            'server.status.options.online' => 'En línea',
+            'common.state.down' => 'Caído',
+        ]);
+
+        self::assertSame(['labelByValue' => ['online' => 'Activo', 'offline' => 'Caído']], $property['x-crud']);
+    }
+
+    public function testNoTranslationsLeaveTheHintsUntouched(): void
+    {
+        $property = $this->normalizeEnumProperty(openapiContext: ['enum' => ['online']], translations: []);
+
+        self::assertArrayNotHasKey('x-crud', $property);
+    }
+
+    /**
+     * @param array<string, mixed>  $openapiContext
+     * @param array<string, string> $translations
+     *
+     * @return array<string, mixed>
+     */
+    private function normalizeEnumProperty(array $openapiContext, array $translations): array
+    {
+        $inner = $this->createStub(NormalizerInterface::class);
+        $inner
+            ->method('normalize')
+            ->willReturn([
+                'hydra:supportedClass' => [[
+                    '@id' => '#Server',
+                    'hydra:supportedProperty' => [[
+                        'hydra:description' => 'server.status.label',
+                        'hydra:property' => ['label' => 'status'],
+                    ]],
+                ]],
+            ]);
+        $translator = $this->createStub(TranslatorInterface::class);
+        $translator->method('trans')->willReturnCallback(static fn(string $key): string => $translations[$key] ?? $key);
+        $translator->method('getLocale')->willReturn('es');
+
+        $names = $this->createStub(ResourceNameCollectionFactoryInterface::class);
+        $names->method('create')->willReturn(new ResourceNameCollection([\stdClass::class]));
+        $resources = $this->createStub(ResourceMetadataCollectionFactoryInterface::class);
+        $resources->method('create')->willReturn(new ResourceMetadataCollection(\stdClass::class, [new ApiResource(
+            shortName: 'Server',
+        )]));
+        $properties = $this->createStub(PropertyMetadataFactoryInterface::class);
+        $properties->method('create')->willReturn(new ApiProperty(openapiContext: $openapiContext));
+
+        $normalizer = new TranslatedDocumentationNormalizer(
+            inner: $inner,
+            translator: $translator,
+            requestStack: new RequestStack(),
+            propertyMetadataFactory: $properties,
+            resourceNameCollectionFactory: $names,
+            resourceMetadataCollectionFactory: $resources,
+            apiLocale: 'es',
+        );
+
+        /** @var array{'hydra:supportedClass': list<array{'hydra:supportedProperty': list<array<string, mixed>>}>} $doc */
+        $doc = $normalizer->normalize(new \stdClass());
+
+        return $doc['hydra:supportedClass'][0]['hydra:supportedProperty'][0];
     }
 }
