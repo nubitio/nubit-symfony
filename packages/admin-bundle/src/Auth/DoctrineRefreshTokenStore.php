@@ -7,16 +7,29 @@ namespace Nubit\AdminBundle\Auth;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Nubit\AdminBundle\Entity\RefreshToken;
+use Symfony\Component\HttpFoundation\RequestStack;
 
 final readonly class DoctrineRefreshTokenStore implements RefreshTokenStoreInterface
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private ?RequestStack $requestStack = null,
     ) {}
 
     public function save(string $jti, string $tokenHash, string $userIdentifier, DateTimeImmutable $expiresAt): void
     {
-        $this->entityManager->persist(new RefreshToken($jti, $tokenHash, $userIdentifier, $expiresAt));
+        $token = new RefreshToken($jti, $tokenHash, $userIdentifier, $expiresAt);
+
+        // The session list (SessionRegistry) shows which browser and address
+        // each session came from, so a user can tell a stranger's session from
+        // their own phone. Sign-in and every refresh run inside a request;
+        // a token minted from the console has no client to record.
+        $request = $this->requestStack?->getCurrentRequest();
+        if (null !== $request) {
+            $token->describeClient($request->headers->get('User-Agent'), $request->getClientIp());
+        }
+
+        $this->entityManager->persist($token);
         $this->entityManager->flush();
     }
 
