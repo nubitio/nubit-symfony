@@ -18,7 +18,7 @@ final class FakeProvider implements BillingProvider
     /** @var list<string> references asked for, in order */
     public array $asked = [];
 
-    /** @param array<string, SubscriptionState|BillingProviderException|null> $answers */
+    /** @param array<array-key, SubscriptionState|BillingProviderException|null> $answers by reference; PHP keys '7' as 7 */
     public function __construct(
         private array $answers = [],
         private bool $configured = true,
