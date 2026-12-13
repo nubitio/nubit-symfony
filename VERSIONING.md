@@ -16,7 +16,7 @@ supported alongside the same version of the rest.
 | `nubitio/tenant-bundle` | Multi-tenancy layer |
 | `nubitio/workflow-bundle` | Workflow routes and metadata |
 | `nubitio/sequence-bundle` | Numbering sequences |
-| `nubitio/commerce-client` | Selling a product through the Nubit ERP |
+| `nubitio/subscription-bundle` | Subscriptions, whoever the billing provider is |
 
 ## What is public
 

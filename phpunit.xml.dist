@@ -30,8 +30,8 @@
         <testsuite name="workflow-bundle">
             <directory>packages/workflow-bundle/tests</directory>
         </testsuite>
-        <testsuite name="commerce-client">
-            <directory>packages/commerce-client/tests</directory>
+        <testsuite name="subscription-bundle">
+            <directory>packages/subscription-bundle/tests</directory>
         </testsuite>
         <!--
             Needs a real PostgreSQL server. Excluded from `composer test` so the
@@ -50,7 +50,7 @@
             <directory>packages/tenant-bundle/src</directory>
             <directory>packages/sequence-bundle/src</directory>
             <directory>packages/workflow-bundle/src</directory>
-            <directory>packages/commerce-client/src</directory>
+            <directory>packages/subscription-bundle/src</directory>
         </include>
     </source>
 </phpunit>

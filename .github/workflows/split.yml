@@ -2,7 +2,7 @@ name: Split packages
 
 # Mirrors each package to its read-only repo (nubitio/platform,
 # nubitio/api-platform, nubitio/admin-bundle, nubitio/sequence-bundle,
-# nubitio/workflow-bundle, nubitio/tenant-bundle, nubitio/commerce-client) so
+# nubitio/workflow-bundle, nubitio/tenant-bundle, nubitio/subscription-bundle) so
 # Packagist can serve them individually. Uses native `git subtree split`
 # instead of the symplify action: that action interpolated commit messages
 # unquoted into sh (an apostrophe silently skipped the push while the job
@@ -33,7 +33,7 @@ jobs:
           - { dir: sequence-bundle, repo: sequence-bundle }
           - { dir: workflow-bundle, repo: workflow-bundle }
           - { dir: tenant-bundle, repo: tenant-bundle }
-          - { dir: commerce-client, repo: commerce-client }
+          - { dir: subscription-bundle, repo: subscription-bundle }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

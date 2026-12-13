@@ -40,7 +40,7 @@ jobs:
           composer validate --strict packages/sequence-bundle/composer.json
           composer validate --strict packages/tenant-bundle/composer.json
           composer validate --strict packages/workflow-bundle/composer.json
-          composer validate --strict packages/commerce-client/composer.json
+          composer validate --strict packages/subscription-bundle/composer.json
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
@@ -118,7 +118,7 @@ jobs:
           - sequence-bundle
           - tenant-bundle
           - workflow-bundle
-          - commerce-client
+          - subscription-bundle
     defaults:
       run:
         working-directory: packages/${{ matrix.package }}
@@ -144,7 +144,7 @@ jobs:
           SIBLING_VERSION: '1.0.1'
         run: |
           set -eu
-          for package in platform api-platform admin-bundle sequence-bundle tenant-bundle workflow-bundle commerce-client; do
+          for package in platform api-platform admin-bundle sequence-bundle tenant-bundle workflow-bundle subscription-bundle; do
             composer config "repositories.local-$package" \
               "{\"type\":\"path\",\"url\":\"../$package\",\"options\":{\"versions\":{\"nubitio/$package\":\"$SIBLING_VERSION\"}}}"
           done
