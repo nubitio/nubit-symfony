@@ -56,7 +56,11 @@ final class ReconcilerTest extends TestCase
         $result = self::reconcile($provider, $store);
 
         self::assertSame(['checked' => 1, 'changed' => 0, 'failed' => 1], $result);
-        self::assertSame(['1'], $provider->asked, 'no point asking for every other subscriber while the provider is down');
+        self::assertSame(
+            ['1'],
+            $provider->asked,
+            'no point asking for every other subscriber while the provider is down',
+        );
     }
 
     public function testARefusalForOneSubscriberDoesNotStopTheOthers(): void

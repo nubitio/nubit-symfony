@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Nubit\SubscriptionBundle\Tests\Subscription;
 
+use Nubit\SubscriptionBundle\Subscription\SubscriptionApplier;
 use Nubit\SubscriptionBundle\Subscription\SubscriptionState;
 use Nubit\SubscriptionBundle\Subscription\SubscriptionStatus;
-use Nubit\SubscriptionBundle\Subscription\SubscriptionApplier;
 use Nubit\SubscriptionBundle\Tests\Support\FakeSubscriber;
 use Nubit\SubscriptionBundle\Tests\Support\InMemorySubscriberStore;
 use Nubit\SubscriptionBundle\Tests\Support\RecordingGranter;

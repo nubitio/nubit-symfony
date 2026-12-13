@@ -38,7 +38,10 @@ final class NubitSubscriptionBundleTest extends TestCase
         $container = self::container([], provider: 'alias');
 
         self::assertInstanceOf(Reconciler::class, $container->get(Reconciler::class));
-        self::assertInstanceOf(ReconcileSubscriptionsCommand::class, $container->get(ReconcileSubscriptionsCommand::class));
+        self::assertInstanceOf(
+            ReconcileSubscriptionsCommand::class,
+            $container->get(ReconcileSubscriptionsCommand::class),
+        );
     }
 
     public function testAProviderCanBeNamedInTheConfiguration(): void
@@ -87,8 +90,11 @@ final class NubitSubscriptionBundleTest extends TestCase
      * @param string|null          $provider "alias" to alias BillingProvider as a provider bundle does, a service id to
      *                                       register the fake under, or null for no provider
      */
-    private static function container(array $config, bool $withResolver = false, ?string $provider = null): ContainerBuilder
-    {
+    private static function container(
+        array $config,
+        bool $withResolver = false,
+        ?string $provider = null,
+    ): ContainerBuilder {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
         $container->setParameter('kernel.debug', false);

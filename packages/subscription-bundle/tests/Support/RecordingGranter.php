@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Nubit\SubscriptionBundle\Tests\Support;
 
-use Nubit\SubscriptionBundle\Subscription\SubscriptionState;
 use Nubit\SubscriptionBundle\Subscription\EntitlementGranter;
 use Nubit\SubscriptionBundle\Subscription\Subscriber;
+use Nubit\SubscriptionBundle\Subscription\SubscriptionState;
 
 final class RecordingGranter implements EntitlementGranter
 {

@@ -89,8 +89,7 @@ final class SubscriptionEventHandlerTest extends TestCase
 
     public function testOtherEventsAreLeftToTheProduct(): void
     {
-        $outcome = self::handler(new FakeSubscriber())
-            ->handle(new ProviderEvent('evt_2', 'purchase.paid', null, '7'));
+        $outcome = self::handler(new FakeSubscriber())->handle(new ProviderEvent('evt_2', 'purchase.paid', null, '7'));
 
         self::assertSame(HandleOutcome::NotASubscriptionEvent, $outcome);
     }
