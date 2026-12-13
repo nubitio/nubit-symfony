@@ -107,13 +107,6 @@ final class NubitCommerceClientBundle extends AbstractBundle
             ->end();
     }
 
-    /**
-     * @param array{
-     *     erp: array{base_url: string, api_key: string, webhook_secret: string},
-     *     sku: array{product: ?string, addons: array<string, string>, packs: array<string, int>},
-     *     read_only_guard: array{enabled: bool, priority: int, allowed_routes: list<string>, allowed_route_prefixes: list<string>},
-     * } $config
-     */
     public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void
     {
         $services = $configurator->services();
@@ -124,19 +117,16 @@ final class NubitCommerceClientBundle extends AbstractBundle
             $config['erp']['api_key'],
             $config['erp']['webhook_secret'],
         ]);
-        $services->set(HttpCommerceClient::class)->args([
-            '$http' => service('http_client'),
-            '$logger' => service('logger')->ignoreOnInvalid(),
-        ]);
+        // Loggers are autowired: the framework's when there is one, NullLogger (the default) otherwise.
+        $services->set(HttpCommerceClient::class)->args(['$http' => service('http_client')]);
         $services->alias(CommerceClient::class, HttpCommerceClient::class);
 
         $services->set(SubscriptionApplier::class)->args([
             '$granter' => service(EntitlementGranter::class)->nullOnInvalid(),
-            '$logger' => service('logger')->ignoreOnInvalid(),
         ]);
-        $services->set(Reconciler::class)->args(['$logger' => service('logger')->ignoreOnInvalid()]);
+        $services->set(Reconciler::class);
         $services->set(WebhookReceiver::class);
-        $services->set(SubscriptionEventHandler::class)->args(['$logger' => service('logger')->ignoreOnInvalid()]);
+        $services->set(SubscriptionEventHandler::class);
         $services->set(ReconcileSubscriptionsCommand::class);
 
         $services->set(AccessPolicy::class);
@@ -155,7 +145,6 @@ final class NubitCommerceClientBundle extends AbstractBundle
             $services->set(ReadOnlyGuard::class)->args([
                 '$allowedRoutes' => $config['read_only_guard']['allowed_routes'],
                 '$allowedRoutePrefixes' => $config['read_only_guard']['allowed_route_prefixes'],
-                '$logger' => service('logger')->ignoreOnInvalid(),
             ])->tag('kernel.event_listener', [
                 'event' => KernelEvents::REQUEST,
                 'priority' => $config['read_only_guard']['priority'],
