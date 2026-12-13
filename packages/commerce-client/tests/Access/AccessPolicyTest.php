@@ -41,7 +41,10 @@ final class AccessPolicyTest extends TestCase
     {
         self::assertSame(AccessState::Active, self::state('active', '2026-12-01 10:00:00'));
         self::assertSame(AccessState::PastDue, self::state('past_due', '2026-12-01 10:00:00'));
-        self::assertFalse(AccessState::PastDue->isReadOnly(), 'the ERP chases the payment and suspends on its own schedule');
+        self::assertFalse(
+            AccessState::PastDue->isReadOnly(),
+            'the ERP chases the payment and suspends on its own schedule',
+        );
     }
 
     public function testALapsedSubscriptionIsReadOnlyEvenWithinTrialDates(): void

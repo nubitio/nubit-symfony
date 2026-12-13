@@ -39,46 +39,71 @@ final class NubitCommerceClientBundle extends AbstractBundle
         $definition
             ->rootNode()
             ->children()
-                ->arrayNode('erp')
-                    ->info('How the product reaches the ERP. Leave any of them empty and nothing is sent: the product keeps managing plans by hand.')
-                    ->addDefaultsIfNotSet()
-                    ->children()
-                        ->scalarNode('base_url')->defaultValue('')->info('e.g. %env(BILLING_URL)%')->end()
-                        ->scalarNode('api_key')->defaultValue('')->info('e.g. %env(BILLING_API_KEY)%')->end()
-                        ->scalarNode('webhook_secret')->defaultValue('')->info('e.g. %env(BILLING_WEBHOOK_SECRET)%')->end()
-                    ->end()
-                ->end()
-                ->arrayNode('sku')
-                    ->info('How the ERP names what the product sells. Without a product prefix no SkuMap service is registered.')
-                    ->addDefaultsIfNotSet()
-                    ->children()
-                        ->scalarNode('product')->defaultNull()->info('The SKU prefix, e.g. illari')->end()
-                        ->arrayNode('addons')
-                            ->info('Add-on slug => the limit key it raises, e.g. extra-student: students')
-                            ->useAttributeAsKey('slug')
-                            ->scalarPrototype()->end()
-                        ->end()
-                        ->arrayNode('packs')
-                            ->info('Pack SKU => units one pack is worth, e.g. inbox.pack-5k: 5000')
-                            ->useAttributeAsKey('sku')
-                            ->integerPrototype()->end()
-                        ->end()
-                    ->end()
-                ->end()
-                ->arrayNode('read_only_guard')
-                    ->info('Answer 402 to writes of a subscriber whose trial ended or whose subscription lapsed. Needs a CurrentSubscriberResolver service.')
-                    ->canBeEnabled()
-                    ->children()
-                        ->integerNode('priority')->defaultValue(3)->info('kernel.request priority; below the firewall (8) so the user is known')->end()
-                        ->arrayNode('allowed_routes')
-                            ->info('Route names that keep working: the subscription screen, sign-in, personal-data rights')
-                            ->scalarPrototype()->end()
-                        ->end()
-                        ->arrayNode('allowed_route_prefixes')
-                            ->scalarPrototype()->end()
-                        ->end()
-                    ->end()
-                ->end()
+            ->arrayNode('erp')
+            ->info(
+                'How the product reaches the ERP. Leave any of them empty and nothing is sent: the product keeps managing plans by hand.',
+            )
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->scalarNode('base_url')
+            ->defaultValue('')
+            ->info('e.g. %env(BILLING_URL)%')
+            ->end()
+            ->scalarNode('api_key')
+            ->defaultValue('')
+            ->info('e.g. %env(BILLING_API_KEY)%')
+            ->end()
+            ->scalarNode('webhook_secret')
+            ->defaultValue('')
+            ->info('e.g. %env(BILLING_WEBHOOK_SECRET)%')
+            ->end()
+            ->end()
+            ->end()
+            ->arrayNode('sku')
+            ->info(
+                'How the ERP names what the product sells. Without a product prefix no SkuMap service is registered.',
+            )
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->scalarNode('product')
+            ->defaultNull()
+            ->info('The SKU prefix, e.g. illari')
+            ->end()
+            ->arrayNode('addons')
+            ->info('Add-on slug => the limit key it raises, e.g. extra-student: students')
+            ->useAttributeAsKey('slug')
+            ->scalarPrototype()
+            ->end()
+            ->end()
+            ->arrayNode('packs')
+            ->info('Pack SKU => units one pack is worth, e.g. inbox.pack-5k: 5000')
+            ->useAttributeAsKey('sku')
+            ->integerPrototype()
+            ->end()
+            ->end()
+            ->end()
+            ->end()
+            ->arrayNode('read_only_guard')
+            ->info(
+                'Answer 402 to writes of a subscriber whose trial ended or whose subscription lapsed. Needs a CurrentSubscriberResolver service.',
+            )
+            ->canBeEnabled()
+            ->children()
+            ->integerNode('priority')
+            ->defaultValue(3)
+            ->info('kernel.request priority; below the firewall (8) so the user is known')
+            ->end()
+            ->arrayNode('allowed_routes')
+            ->info('Route names that keep working: the subscription screen, sign-in, personal-data rights')
+            ->scalarPrototype()
+            ->end()
+            ->end()
+            ->arrayNode('allowed_route_prefixes')
+            ->scalarPrototype()
+            ->end()
+            ->end()
+            ->end()
+            ->end()
             ->end();
     }
 
@@ -127,17 +152,14 @@ final class NubitCommerceClientBundle extends AbstractBundle
         }
 
         if ($config['read_only_guard']['enabled']) {
-            $services
-                ->set(ReadOnlyGuard::class)
-                ->args([
-                    '$allowedRoutes' => $config['read_only_guard']['allowed_routes'],
-                    '$allowedRoutePrefixes' => $config['read_only_guard']['allowed_route_prefixes'],
-                    '$logger' => service('logger')->ignoreOnInvalid(),
-                ])
-                ->tag('kernel.event_listener', [
-                    'event' => KernelEvents::REQUEST,
-                    'priority' => $config['read_only_guard']['priority'],
-                ]);
+            $services->set(ReadOnlyGuard::class)->args([
+                '$allowedRoutes' => $config['read_only_guard']['allowed_routes'],
+                '$allowedRoutePrefixes' => $config['read_only_guard']['allowed_route_prefixes'],
+                '$logger' => service('logger')->ignoreOnInvalid(),
+            ])->tag('kernel.event_listener', [
+                'event' => KernelEvents::REQUEST,
+                'priority' => $config['read_only_guard']['priority'],
+            ]);
         }
     }
 }

@@ -54,7 +54,9 @@ final class NubitCommerceClientBundleTest extends TestCase
 
     public function testTheGuardListensToRequestsWhenEnabled(): void
     {
-        $container = self::container(['read_only_guard' => ['enabled' => true, 'allowed_routes' => ['app_checkout']]], true);
+        $container = self::container([
+            'read_only_guard' => ['enabled' => true, 'allowed_routes' => ['app_checkout']],
+        ], true);
 
         $definition = $container->getDefinition(ReadOnlyGuard::class);
         self::assertSame(

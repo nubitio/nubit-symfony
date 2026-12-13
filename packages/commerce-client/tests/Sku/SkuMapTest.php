@@ -60,12 +60,13 @@ final class SkuMapTest extends TestCase
 
     public function testASubscriptionsItemsMeanAPlanAndAddOns(): void
     {
-        $meaning = self::illari()->interpret([
-            ['sku' => 'illari.premium', 'quantity' => 1],
-            ['sku' => 'illari.extra-student.premium', 'quantity' => 15],
-            ['sku' => 'illari.extra-branch.premium', 'quantity' => 2],
-            ['sku' => 'something.else', 'quantity' => 9],
-        ]);
+        $meaning = self::illari()
+            ->interpret([
+                ['sku' => 'illari.premium', 'quantity' => 1],
+                ['sku' => 'illari.extra-student.premium', 'quantity' => 15],
+                ['sku' => 'illari.extra-branch.premium', 'quantity' => 2],
+                ['sku' => 'something.else', 'quantity' => 9],
+            ]);
 
         self::assertSame('premium', $meaning->plan);
         self::assertSame(BillingCycle::Monthly, $meaning->cycle);
@@ -78,10 +79,11 @@ final class SkuMapTest extends TestCase
         $map = self::illari();
 
         self::assertSame('illari.premium.annual', $map->plan('premium', BillingCycle::Annual));
-        self::assertSame(
-            'illari.extra-student.professional.annual',
-            $map->addon('active_students', 'professional', BillingCycle::Annual),
-        );
+        self::assertSame('illari.extra-student.professional.annual', $map->addon(
+            'active_students',
+            'professional',
+            BillingCycle::Annual,
+        ));
         self::assertSame('premium', $map->planOf('illari.premium.annual'));
         self::assertNull($map->planOf('illari.extra-student.premium.annual'));
 

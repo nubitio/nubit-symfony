@@ -25,8 +25,10 @@ final class SubscriptionApplierTest extends TestCase
         ]);
     }
 
-    private static function applier(InMemorySubscriberStore $store, ?RecordingGranter $granter = null): SubscriptionApplier
-    {
+    private static function applier(
+        InMemorySubscriberStore $store,
+        ?RecordingGranter $granter = null,
+    ): SubscriptionApplier {
         return new SubscriptionApplier($store, $granter);
     }
 
@@ -42,7 +44,10 @@ final class SubscriptionApplierTest extends TestCase
         self::assertTrue($applied);
         self::assertSame('active', $subscriber->status);
         self::assertTrue($subscriber->cancelAtPeriodEnd);
-        self::assertSame('2026-12-01T10:00:00+00:00', $subscriber->nextDueAt?->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
+        self::assertSame(
+            '2026-12-01T10:00:00+00:00',
+            $subscriber->nextDueAt?->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM),
+        );
         self::assertEquals($at, $subscriber->eventAt);
         self::assertSame([['7', 'active']], $granter->granted);
         self::assertSame(['7'], $store->saved);
@@ -52,11 +57,8 @@ final class SubscriptionApplierTest extends TestCase
     {
         $subscriber = new FakeSubscriber();
 
-        self::applier(new InMemorySubscriberStore($subscriber))->apply(
-            $subscriber,
-            self::state('active'),
-            new \DateTimeImmutable('2026-11-01T10:00:00+00:00'),
-        );
+        self::applier(new InMemorySubscriberStore($subscriber))
+            ->apply($subscriber, self::state('active'), new \DateTimeImmutable('2026-11-01T10:00:00+00:00'));
 
         self::assertSame(date_default_timezone_get(), $subscriber->nextDueAt?->getTimezone()->getName());
         self::assertSame(date_default_timezone_get(), $subscriber->eventAt?->getTimezone()->getName());
@@ -85,7 +87,10 @@ final class SubscriptionApplierTest extends TestCase
         $at = new \DateTimeImmutable('2026-11-01T10:00:00+00:00');
 
         self::assertTrue($applier->apply($subscriber, self::state('active'), $at));
-        self::assertTrue($applier->apply($subscriber, self::state('active'), $at), 'same moment: applied again, same result');
+        self::assertTrue(
+            $applier->apply($subscriber, self::state('active'), $at),
+            'same moment: applied again, same result',
+        );
         self::assertSame('active', $subscriber->status);
     }
 
@@ -95,11 +100,8 @@ final class SubscriptionApplierTest extends TestCase
             $subscriber = new FakeSubscriber();
             $granter = new RecordingGranter();
 
-            self::applier(new InMemorySubscriberStore($subscriber), $granter)->apply(
-                $subscriber,
-                self::state($status),
-                new \DateTimeImmutable(),
-            );
+            self::applier(new InMemorySubscriberStore($subscriber), $granter)
+                ->apply($subscriber, self::state($status), new \DateTimeImmutable());
 
             self::assertSame($status, $subscriber->status);
             self::assertSame([], $granter->granted, $status);
@@ -111,11 +113,8 @@ final class SubscriptionApplierTest extends TestCase
         $subscriber = new FakeSubscriber(status: 'active');
         $granter = new RecordingGranter();
 
-        self::applier(new InMemorySubscriberStore($subscriber), $granter)->apply(
-            $subscriber,
-            self::state('past_due'),
-            new \DateTimeImmutable(),
-        );
+        self::applier(new InMemorySubscriberStore($subscriber), $granter)
+            ->apply($subscriber, self::state('past_due'), new \DateTimeImmutable());
 
         self::assertSame([['7', 'past_due']], $granter->granted);
     }
@@ -124,11 +123,8 @@ final class SubscriptionApplierTest extends TestCase
     {
         $subscriber = new FakeSubscriber(status: 'active');
 
-        $applied = self::applier(new InMemorySubscriberStore($subscriber))->apply(
-            $subscriber,
-            SubscriptionState::fromArray([]),
-            new \DateTimeImmutable(),
-        );
+        $applied = self::applier(new InMemorySubscriberStore($subscriber))
+            ->apply($subscriber, SubscriptionState::fromArray([]), new \DateTimeImmutable());
 
         self::assertFalse($applied);
         self::assertSame('active', $subscriber->status);

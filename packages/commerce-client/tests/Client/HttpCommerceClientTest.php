@@ -36,7 +36,11 @@ final class HttpCommerceClientTest extends TestCase
             'status' => 'open',
             'total_minor' => 25_900,
             'checkout_url' => 'https://erp.test/suscripcion/pago/abc',
-            'subscriptions' => [['external_tenant_id' => '7', 'subscription_id' => 'sub-uuid', 'total_minor' => 25_900]],
+            'subscriptions' => [[
+                'external_tenant_id' => '7',
+                'subscription_id' => 'sub-uuid',
+                'total_minor' => 25_900,
+            ]],
         ], 201));
 
         $session = $erp->client()->checkout(
@@ -49,17 +53,20 @@ final class HttpCommerceClientTest extends TestCase
         );
 
         self::assertSame('https://erp.test/api/v1/checkout-groups', $erp->seen[0]['url']);
-        self::assertSame([
-            'customer' => ['documentNumber' => '20111111113', 'name' => 'Centro SAC', 'email' => 'a@b.pe'],
-            'subscriptions' => [[
-                'externalTenantId' => '7',
-                'label' => 'Centro',
-                'items' => [['sku' => 'illari.professional', 'quantity' => 1]],
-            ]],
-            'successUrl' => 'https://product.test/ok',
-            'cancelUrl' => 'https://product.test/no',
-            'offerCode' => 'FUNDADOR',
-        ], $erp->body(0));
+        self::assertSame(
+            [
+                'customer' => ['documentNumber' => '20111111113', 'name' => 'Centro SAC', 'email' => 'a@b.pe'],
+                'subscriptions' => [[
+                    'externalTenantId' => '7',
+                    'label' => 'Centro',
+                    'items' => [['sku' => 'illari.professional', 'quantity' => 1]],
+                ]],
+                'successUrl' => 'https://product.test/ok',
+                'cancelUrl' => 'https://product.test/no',
+                'offerCode' => 'FUNDADOR',
+            ],
+            $erp->body(0),
+        );
         self::assertSame('sub-uuid', $session->subscriptionId);
         self::assertSame('https://erp.test/suscripcion/pago/abc', $session->checkoutUrl);
     }
@@ -313,13 +320,15 @@ final class HttpCommerceClientTest extends TestCase
 
     public function testTheCatalogIsFetchedOncePerInstance(): void
     {
-        $erp = new ErpStub(ErpStub::json(['data' => [[
-            'sku' => 'illari.essential',
-            'name' => 'Illari Esencial',
-            'kind' => 'plan',
-            'price_minor' => 7900,
-            'grants' => ['active_students' => 20],
-        ]]]));
+        $erp = new ErpStub(ErpStub::json([
+            'data' => [[
+                'sku' => 'illari.essential',
+                'name' => 'Illari Esencial',
+                'kind' => 'plan',
+                'price_minor' => 7900,
+                'grants' => ['active_students' => 20],
+            ]],
+        ]));
         $client = $erp->client();
 
         $first = $client->catalog();
@@ -357,7 +366,9 @@ final class HttpCommerceClientTest extends TestCase
                 'pdf_url' => 'https://erp.test/r/abc.pdf',
             ],
         ];
-        $erp = new ErpStub(ErpStub::json(['data' => [$charge]]), new MockResponse('%PDF-1.4 bytes', ['http_code' => 200]));
+        $erp = new ErpStub(ErpStub::json(['data' => [$charge]]), new MockResponse('%PDF-1.4 bytes', [
+            'http_code' => 200,
+        ]));
 
         self::assertSame('%PDF-1.4 bytes', $erp->client()->chargePdf(new FakeSubscriber(), 'sale-1'));
         self::assertSame('https://erp.test/api/v1/subscriptions/7/charges', $erp->seen[0]['url']);
@@ -367,14 +378,16 @@ final class HttpCommerceClientTest extends TestCase
 
     public function testAChargeWithoutAVoucherHasNoPdf(): void
     {
-        $erp = new ErpStub(ErpStub::json(['data' => [[
-            'id' => 'sale-2',
-            'source' => 'renewal',
-            'status' => 'open',
-            'total_minor' => 25_900,
-            'created_at' => '2026-12-01T10:00:00+00:00',
-            'document' => null,
-        ]]]));
+        $erp = new ErpStub(ErpStub::json([
+            'data' => [[
+                'id' => 'sale-2',
+                'source' => 'renewal',
+                'status' => 'open',
+                'total_minor' => 25_900,
+                'created_at' => '2026-12-01T10:00:00+00:00',
+                'document' => null,
+            ]],
+        ]));
 
         try {
             $erp->client()->chargePdf(new FakeSubscriber(), 'sale-2');

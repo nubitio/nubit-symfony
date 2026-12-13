@@ -152,9 +152,14 @@ final class HttpCommerceClient implements CommerceClient
 
     public function purchase(Subscriber $subscriber, array $items, string $idempotencyKey): PurchaseOutcome
     {
-        return PurchaseOutcome::fromArray($this->call('POST', $this->path($subscriber, '/purchases'), [
-            'items' => $items,
-        ], ['Idempotency-Key' => $idempotencyKey]));
+        return PurchaseOutcome::fromArray($this->call(
+            'POST',
+            $this->path($subscriber, '/purchases'),
+            [
+                'items' => $items,
+            ],
+            ['Idempotency-Key' => $idempotencyKey],
+        ));
     }
 
     public function charges(Subscriber $subscriber): array
@@ -247,10 +252,11 @@ final class HttpCommerceClient implements CommerceClient
             );
         }
         $options = [
-            'headers' => $headers + [
-                'Authorization' => 'Bearer ' . $this->connection->apiKey,
-                'Accept' => 'application/json',
-            ],
+            'headers' => $headers
+                + [
+                    'Authorization' => 'Bearer ' . $this->connection->apiKey,
+                    'Accept' => 'application/json',
+                ],
             'timeout' => self::TIMEOUT,
             'max_duration' => self::MAX_DURATION,
         ];

@@ -19,12 +19,15 @@ final class WebhookReceiverTest extends TestCase
 
     private static function body(): string
     {
-        return json_encode([
-            'id' => 'evt_1',
-            'type' => 'subscription.activated',
-            'created_at' => '2026-12-12T10:00:00+00:00',
-            'data' => ['external_tenant_id' => '7', 'status' => 'active', 'items' => []],
-        ], \JSON_THROW_ON_ERROR);
+        return json_encode(
+            [
+                'id' => 'evt_1',
+                'type' => 'subscription.activated',
+                'created_at' => '2026-12-12T10:00:00+00:00',
+                'data' => ['external_tenant_id' => '7', 'status' => 'active', 'items' => []],
+            ],
+            \JSON_THROW_ON_ERROR,
+        );
     }
 
     private static function receiver(string $secret = self::SECRET): WebhookReceiver
@@ -35,10 +38,15 @@ final class WebhookReceiverTest extends TestCase
     public function testASignedCallBecomesItsEvent(): void
     {
         $body = self::body();
-        $request = Request::create('/webhooks/nubit-erp', 'POST', server: [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_NB_SIGNATURE' => SignatureVerifier::sign(self::SECRET, $body, self::NOW),
-        ], content: $body);
+        $request = Request::create(
+            '/webhooks/nubit-erp',
+            'POST',
+            server: [
+                'CONTENT_TYPE' => 'application/json',
+                'HTTP_NB_SIGNATURE' => SignatureVerifier::sign(self::SECRET, $body, self::NOW),
+            ],
+            content: $body,
+        );
 
         $event = self::receiver()->receive($request, self::NOW);
 
@@ -80,9 +88,19 @@ final class WebhookReceiverTest extends TestCase
         $body = self::body();
         $old = self::NOW - SignatureVerifier::TOLERANCE - 1;
 
-        self::assertNotNull(SignatureVerifier::refusal(self::SECRET, $body, SignatureVerifier::sign(self::SECRET, $body, $old), self::NOW));
+        self::assertNotNull(SignatureVerifier::refusal(
+            self::SECRET,
+            $body,
+            SignatureVerifier::sign(self::SECRET, $body, $old),
+            self::NOW,
+        ));
         self::assertNull(
-            SignatureVerifier::refusal(self::SECRET, $body, SignatureVerifier::sign(self::SECRET, $body, self::NOW - 60), self::NOW),
+            SignatureVerifier::refusal(
+                self::SECRET,
+                $body,
+                SignatureVerifier::sign(self::SECRET, $body, self::NOW - 60),
+                self::NOW,
+            ),
             'a minute of clock skew is fine',
         );
     }
@@ -103,7 +121,8 @@ final class WebhookReceiverTest extends TestCase
     {
         $body = '{"type":"product.updated","data":{}}';
 
-        $event = self::receiver()->receiveRaw($body, SignatureVerifier::sign(self::SECRET, $body, self::NOW), self::NOW);
+        $event = self::receiver()
+            ->receiveRaw($body, SignatureVerifier::sign(self::SECRET, $body, self::NOW), self::NOW);
 
         self::assertSame(sha1($body), $event->id);
         self::assertFalse($event->isSubscriptionEvent());

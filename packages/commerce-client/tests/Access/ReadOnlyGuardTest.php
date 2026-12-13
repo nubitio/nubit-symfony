@@ -45,8 +45,11 @@ final class ReadOnlyGuardTest extends TestCase
         );
     }
 
-    private static function run(ReadOnlyGuard $guard, Request $request, int $type = HttpKernelInterface::MAIN_REQUEST): ?Response
-    {
+    private static function respond(
+        ReadOnlyGuard $guard,
+        Request $request,
+        int $type = HttpKernelInterface::MAIN_REQUEST,
+    ): ?Response {
         $kernel = new class implements HttpKernelInterface {
             public function handle(Request $request, int $type = self::MAIN_REQUEST, bool $catch = true): Response
             {
@@ -71,7 +74,7 @@ final class ReadOnlyGuardTest extends TestCase
 
     public function testAWriteAfterTheTrialIsAnswered402WithItsCode(): void
     {
-        $response = self::run(self::guard(self::expired()), self::post('/api/students'));
+        $response = self::respond(self::guard(self::expired()), self::post('/api/students'));
 
         self::assertInstanceOf(JsonResponse::class, $response);
         self::assertSame(402, $response->getStatusCode());
@@ -83,7 +86,7 @@ final class ReadOnlyGuardTest extends TestCase
 
     public function testALapsedSubscriptionSaysSo(): void
     {
-        $response = self::run(self::guard(new FakeSubscriber(status: 'suspended')), self::post('/api/students'));
+        $response = self::respond(self::guard(new FakeSubscriber(status: 'suspended')), self::post('/api/students'));
 
         self::assertNotNull($response);
         self::assertStringContainsString('"code":"subscription_lapsed"', (string) $response->getContent());
@@ -91,27 +94,30 @@ final class ReadOnlyGuardTest extends TestCase
 
     public function testReadingIsNeverBlocked(): void
     {
-        self::assertNull(self::run(self::guard(self::expired()), Request::create('/api/students')));
+        self::assertNull(self::respond(self::guard(self::expired()), Request::create('/api/students')));
     }
 
     public function testTheWayOutKeepsWorking(): void
     {
         $guard = self::guard(self::expired());
 
-        self::assertNull(self::run($guard, self::post('/api/subscription/checkout', 'app_subscription_checkout')));
-        self::assertNull(self::run($guard, self::post('/api/auth/logout', 'app_auth_logout')));
+        self::assertNull(self::respond($guard, self::post('/api/subscription/checkout', 'app_subscription_checkout')));
+        self::assertNull(self::respond($guard, self::post('/api/auth/logout', 'app_auth_logout')));
     }
 
     public function testAPayingOrUnmanagedSubscriberIsLetThrough(): void
     {
-        self::assertNull(self::run(self::guard(new FakeSubscriber(status: 'active')), self::post('/api/students')));
-        self::assertNull(self::run(self::guard(new FakeSubscriber()), self::post('/api/students')));
-        self::assertNull(self::run(self::guard(null), self::post('/api/students')), 'nobody resolved: not the guard\'s call');
+        self::assertNull(self::respond(self::guard(new FakeSubscriber(status: 'active')), self::post('/api/students')));
+        self::assertNull(self::respond(self::guard(new FakeSubscriber()), self::post('/api/students')));
+        self::assertNull(
+            self::respond(self::guard(null), self::post('/api/students')),
+            'nobody resolved: not the guard\'s call',
+        );
     }
 
     public function testSubRequestsAreNotChecked(): void
     {
-        self::assertNull(self::run(
+        self::assertNull(self::respond(
             self::guard(self::expired()),
             self::post('/api/students'),
             HttpKernelInterface::SUB_REQUEST,
@@ -122,7 +128,7 @@ final class ReadOnlyGuardTest extends TestCase
     {
         $request = Request::create('/students/new', 'POST', ['name' => 'Ana']);
 
-        $response = self::run(self::guard(self::expired()), $request);
+        $response = self::respond(self::guard(self::expired()), $request);
 
         self::assertNotNull($response);
         self::assertSame(402, $response->getStatusCode());

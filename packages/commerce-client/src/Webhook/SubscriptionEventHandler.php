@@ -22,8 +22,10 @@ final readonly class SubscriptionEventHandler
         private LoggerInterface $logger = new NullLogger(),
     ) {}
 
-    public function handle(WebhookEvent $event, \DateTimeImmutable $receivedAt = new \DateTimeImmutable()): HandleOutcome
-    {
+    public function handle(
+        WebhookEvent $event,
+        \DateTimeImmutable $receivedAt = new \DateTimeImmutable(),
+    ): HandleOutcome {
         if (!$event->isSubscriptionEvent()) {
             return HandleOutcome::NotASubscriptionEvent;
         }

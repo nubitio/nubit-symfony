@@ -60,10 +60,10 @@ final class ReconcilerTest extends TestCase
     public function testARefusalForOneSubscriberDoesNotStopTheOthers(): void
     {
         $store = new InMemorySubscriberStore(new FakeSubscriber('1'), new FakeSubscriber('2', status: 'pending'));
-        $erp = new ErpStub(
-            ErpStub::json(['error' => ['code' => 'forbidden', 'message' => 'not this product']], 403),
-            ErpStub::json(self::state('active')),
-        );
+        $erp = new ErpStub(ErpStub::json(['error' => [
+            'code' => 'forbidden',
+            'message' => 'not this product',
+        ]], 403), ErpStub::json(self::state('active')));
 
         $result = self::reconcile($erp->client(), $store);
 

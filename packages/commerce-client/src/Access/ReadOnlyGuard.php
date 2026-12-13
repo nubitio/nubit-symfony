@@ -35,7 +35,11 @@ final readonly class ReadOnlyGuard
     public function __invoke(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || $request->isMethodSafe() || $this->allowed($request->attributes->get('_route'))) {
+        if (
+            !$event->isMainRequest()
+            || $request->isMethodSafe()
+            || $this->allowed($request->attributes->get('_route'))
+        ) {
             return;
         }
         $subscriber = $this->subscribers->resolve($request);
