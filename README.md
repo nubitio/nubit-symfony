@@ -10,6 +10,7 @@ Backend packages for the Nubit admin stack — the Symfony / API Platform counte
 | [tenant-bundle](packages/tenant-bundle) | `nubitio/tenant-bundle` | Opt-in column, database, PostgreSQL schema, and hybrid tenant isolation |
 | [sequence-bundle](packages/sequence-bundle) | `nubitio/sequence-bundle` | Transaction-safe, scoped document numbering from entity attributes |
 | [workflow-bundle](packages/workflow-bundle) | `nubitio/workflow-bundle` | Attribute-driven state transitions published into API documentation |
+| [commerce-client](packages/commerce-client) | `nubitio/commerce-client` | Selling a Nubit product through the Nubit ERP: subscriptions API client, signed webhooks, reconciliation, SKUs, trial and read-only guard |
 
 Starter template: [`nubit-skeleton`](https://github.com/nubitio/nubit-skeleton) — Symfony + `@nubitio/react-admin` + Docker Compose + auth, Mercure, media, audit, and master-detail examples.
 
