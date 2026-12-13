@@ -70,12 +70,14 @@ final class NubitCommerceClientBundle extends AbstractBundle
             ->info('The SKU prefix, e.g. illari')
             ->end()
             ->arrayNode('addons')
+            ->normalizeKeys(false)
             ->info('Add-on slug => the limit key it raises, e.g. extra-student: students')
             ->useAttributeAsKey('slug')
             ->scalarPrototype()
             ->end()
             ->end()
             ->arrayNode('packs')
+            ->normalizeKeys(false)
             ->info('Pack SKU => units one pack is worth, e.g. inbox.pack-5k: 5000')
             ->useAttributeAsKey('sku')
             ->integerPrototype()
@@ -109,14 +111,14 @@ final class NubitCommerceClientBundle extends AbstractBundle
 
     public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void
     {
+        $erp = self::section($config, 'erp');
+        $sku = self::section($config, 'sku');
+        $guard = self::section($config, 'read_only_guard');
+
         $services = $configurator->services();
         $services->defaults()->autowire()->autoconfigure();
 
-        $services->set(ErpConnection::class)->args([
-            $config['erp']['base_url'],
-            $config['erp']['api_key'],
-            $config['erp']['webhook_secret'],
-        ]);
+        $services->set(ErpConnection::class)->args([$erp['base_url'], $erp['api_key'], $erp['webhook_secret']]);
         // Loggers are autowired: the framework's when there is one, NullLogger (the default) otherwise.
         $services->set(HttpCommerceClient::class)->args(['$http' => service('http_client')]);
         $services->alias(CommerceClient::class, HttpCommerceClient::class);
@@ -133,22 +135,32 @@ final class NubitCommerceClientBundle extends AbstractBundle
         $services->set(DefaultReadOnlyResponder::class);
         $services->alias(ReadOnlyResponder::class, DefaultReadOnlyResponder::class);
 
-        if (null !== $config['sku']['product'] && '' !== $config['sku']['product']) {
-            $services->set(SkuMap::class)->args([
-                $config['sku']['product'],
-                $config['sku']['addons'],
-                $config['sku']['packs'],
-            ]);
+        if (\is_string($sku['product'] ?? null) && '' !== $sku['product']) {
+            $services->set(SkuMap::class)->args([$sku['product'], $sku['addons'], $sku['packs']]);
         }
 
-        if ($config['read_only_guard']['enabled']) {
+        if (true === ($guard['enabled'] ?? false)) {
             $services->set(ReadOnlyGuard::class)->args([
-                '$allowedRoutes' => $config['read_only_guard']['allowed_routes'],
-                '$allowedRoutePrefixes' => $config['read_only_guard']['allowed_route_prefixes'],
+                '$allowedRoutes' => $guard['allowed_routes'],
+                '$allowedRoutePrefixes' => $guard['allowed_route_prefixes'],
             ])->tag('kernel.event_listener', [
                 'event' => KernelEvents::REQUEST,
-                'priority' => $config['read_only_guard']['priority'],
+                'priority' => $guard['priority'],
             ]);
         }
+    }
+
+    /**
+     * One processed section of the configuration; the tree above guarantees it is an array.
+     *
+     * @param array<array-key, mixed> $config
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function section(array $config, string $key): array
+    {
+        $section = $config[$key] ?? [];
+
+        return \is_array($section) ? $section : [];
     }
 }

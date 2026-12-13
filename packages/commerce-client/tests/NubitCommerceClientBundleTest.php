@@ -39,7 +39,11 @@ final class NubitCommerceClientBundleTest extends TestCase
     {
         $container = self::container([
             'erp' => ['base_url' => 'https://erp.test', 'api_key' => 'nbk_x', 'webhook_secret' => 'whsec_x'],
-            'sku' => ['product' => 'inbox', 'packs' => ['inbox.pack-5k' => 5000]],
+            'sku' => [
+                'product' => 'inbox',
+                'addons' => ['extra-agent' => 'agents'],
+                'packs' => ['inbox.pack-5k' => 5000],
+            ],
         ]);
 
         $client = $container->get(CommerceClient::class);
@@ -49,7 +53,8 @@ final class NubitCommerceClientBundleTest extends TestCase
         $map = $container->get(SkuMap::class);
         self::assertInstanceOf(SkuMap::class, $map);
         self::assertSame('inbox.basic', $map->plan('basic'));
-        self::assertSame(5000, $map->packUnits('inbox.pack-5k'));
+        self::assertSame(5000, $map->packUnits('inbox.pack-5k'), 'SKUs keep their dashes');
+        self::assertSame('inbox.extra-agent.basic', $map->addon('agents', 'basic'));
     }
 
     public function testTheGuardListensToRequestsWhenEnabled(): void
