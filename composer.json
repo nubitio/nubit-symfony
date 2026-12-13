@@ -20,6 +20,7 @@
         "symfony/event-dispatcher": "^7.4 || ^8.0",
         "symfony/expression-language": "^7.4 || ^8.0",
         "symfony/framework-bundle": "^7.4 || ^8.0",
+        "symfony/http-client-contracts": "^3.0",
         "symfony/http-foundation": "^7.4 || ^8.0",
         "symfony/http-kernel": "^7.4 || ^8.0",
         "symfony/lock": "^7.4 || ^8.0",
@@ -62,7 +63,8 @@
             "Nubit\\AdminBundle\\": "packages/admin-bundle/src/",
             "Nubit\\TenantBundle\\": "packages/tenant-bundle/src/",
             "Nubit\\WorkflowBundle\\": "packages/workflow-bundle/src/",
-            "Nubit\\SequenceBundle\\": "packages/sequence-bundle/src/"
+            "Nubit\\SequenceBundle\\": "packages/sequence-bundle/src/",
+            "Nubit\\CommerceClient\\": "packages/commerce-client/src/"
         }
     },
     "autoload-dev": {
@@ -73,6 +75,7 @@
             "Nubit\\TenantBundle\\Tests\\": "packages/tenant-bundle/tests/",
             "Nubit\\WorkflowBundle\\Tests\\": "packages/workflow-bundle/tests/",
             "Nubit\\SequenceBundle\\Tests\\": "packages/sequence-bundle/tests/",
+            "Nubit\\CommerceClient\\Tests\\": "packages/commerce-client/tests/",
             "Nubit\\Tests\\": "tests/"
         }
     },
