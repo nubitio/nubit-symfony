@@ -34,7 +34,7 @@ class ImportSession implements TenantOwnedInterface
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[ORM\Column]
+    #[ORM\Column(length: 255)]
     private ?string $id = null;
 
     #[ORM\Column(length: 255)]

@@ -45,7 +45,7 @@ class Media implements TenantOwnedInterface
     #[ORM\Id]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
     #[ORM\CustomIdGenerator(class: UuidGenerator::class)]
-    #[ORM\Column]
+    #[ORM\Column(length: 255)]
     private ?string $id = null; // @phpstan-ignore property.unusedType (assigned by Doctrine)
 
     /** Storage filename relative to the configured media directory. */
