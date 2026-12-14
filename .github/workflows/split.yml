@@ -13,6 +13,8 @@ on:
   push:
     branches: [main]
     tags: ['v*.*.*']
+  # CI runs it on the tag it creates (reusable-version-tag): a tag pushed by CI triggers nothing.
+  workflow_dispatch:
 
 # Serialize runs: a tag push and its branch push used to race each other
 # into the mirrors and one of them lost.
@@ -70,3 +72,22 @@ jobs:
           else
             git push --force "$remote" "$sha:refs/heads/main"
           fi
+
+  # A version tag (created by CI's version job from the Conventional Commits) also gets its GitHub release, with notes
+  # generated since the previous tag, once every mirror carries it.
+  release:
+    needs: split
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          flags=(--repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG")
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); else flags+=(--latest); fi
+          gh release create "$TAG" "${flags[@]}"
