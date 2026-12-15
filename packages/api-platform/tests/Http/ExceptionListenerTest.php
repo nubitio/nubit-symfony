@@ -58,6 +58,79 @@ final class ExceptionListenerTest extends TestCase
         self::assertArrayNotHasKey('sqlMessage', $payload, 'must not leak the raw SQLSTATE message in prod');
     }
 
+    public function testAMissingParentOnMysqlBecomesA422(): void
+    {
+        $payload = $this->problemFor(self::foreignKeyViolation(
+            'SQLSTATE[23000]: Integrity constraint violation: 1452 Cannot add or update a child row',
+            1452,
+        ));
+
+        self::assertSame(422, $payload['status']);
+        self::assertSame('/errors/foreign-key-missing-reference', $payload['type']);
+        self::assertSame(
+            'No se puede completar la operación: uno de los datos hace referencia a un registro que no existe.',
+            $payload['detail'],
+        );
+    }
+
+    public function testAStillReferencedRowOnMysqlStaysA409(): void
+    {
+        $payload = $this->problemFor(self::foreignKeyViolation(
+            'SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row',
+            1451,
+        ));
+
+        self::assertSame(409, $payload['status']);
+        self::assertSame('/errors/foreign-key-constraint', $payload['type']);
+    }
+
+    public function testAMissingParentOnPostgresqlBecomesA422(): void
+    {
+        $payload = $this->problemFor(self::foreignKeyViolation(
+            'SQLSTATE[23503]: Foreign key violation: 7 ERROR:  insert or update on table "tenants" violates foreign key constraint',
+            7,
+        ));
+
+        self::assertSame(422, $payload['status']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function problemFor(ForeignKeyConstraintViolationException $exception): array
+    {
+        $event = new ExceptionEvent(
+            $this->createStub(HttpKernelInterface::class),
+            Request::create('/api/tenants', 'POST'),
+            HttpKernelInterface::MAIN_REQUEST,
+            $exception,
+        );
+
+        (new ExceptionListener(new NullLogger(), 'prod'))($event);
+
+        $response = $event->getResponse();
+        self::assertNotNull($response);
+        self::assertSame('application/problem+json', $response->headers->get('Content-Type'));
+
+        $payload = json_decode((string) $response->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($payload);
+        self::assertSame($payload['status'], $response->getStatusCode());
+        self::assertArrayNotHasKey('sqlMessage', $payload);
+
+        /** @var array<string, mixed> $payload */
+        return $payload;
+    }
+
+    private static function foreignKeyViolation(string $message, int $code): ForeignKeyConstraintViolationException
+    {
+        return new class($message, $code) extends ForeignKeyConstraintViolationException {
+            public function __construct(string $message, int $code)
+            {
+                \Exception::__construct($message, $code);
+            }
+        };
+    }
+
     public function testForeignKeyConstraintViolationExposesSqlDetailInDev(): void
     {
         $kernel = $this->createStub(HttpKernelInterface::class);

@@ -103,10 +103,18 @@ final readonly class ExceptionListener
     /**
      * Doctrine's default handling surfaces a raw SQLSTATE message ("update or
      * delete on table X violates foreign key constraint...") as a bare 500 —
-     * technically correct (the delete/update was rightly blocked) but useless
-     * to an end user and leaks schema details. This translates it to a 409
-     * with a message a client can display, still logging the original
-     * exception (and, in dev, still exposing its detail) for diagnosis.
+     * technically correct (the write was rightly blocked) but useless to an
+     * end user and leaks schema details. This translates it to a message a
+     * client can display, still logging the original exception (and, in dev,
+     * still exposing its detail) for diagnosis.
+     *
+     * A foreign key refuses a write for one of two opposite reasons, and each
+     * gets its own answer:
+     *
+     * - the record is still referenced by another one, so it cannot be deleted
+     *   or its key changed (MySQL/MariaDB 1451): 409;
+     * - the record points at one that does not exist (MySQL/MariaDB 1452): 422,
+     *   since the request itself carries the wrong reference.
      */
     private function handleForeignKeyConstraintViolation(
         ExceptionEvent $event,
@@ -118,12 +126,19 @@ final readonly class ExceptionListener
 
         $isDev = 'dev' === $this->environment;
 
-        $data = [
-            'type' => '/errors/foreign-key-constraint',
-            'title' => 'Referenced by another record',
-            'status' => Response::HTTP_CONFLICT,
-            'detail' => 'No se puede completar la operación: el registro está siendo referenciado por otro registro.',
-        ];
+        $data = self::referencesAMissingRecord($exception)
+            ? [
+                'type' => '/errors/foreign-key-missing-reference',
+                'title' => 'Reference to a missing record',
+                'status' => Response::HTTP_UNPROCESSABLE_ENTITY,
+                'detail' => 'No se puede completar la operación: uno de los datos hace referencia a un registro que no existe.',
+            ]
+            : [
+                'type' => '/errors/foreign-key-constraint',
+                'title' => 'Referenced by another record',
+                'status' => Response::HTTP_CONFLICT,
+                'detail' => 'No se puede completar la operación: el registro está siendo referenciado por otro registro.',
+            ];
 
         if ($isDev) {
             $data['sqlMessage'] = $exception->getMessage();
@@ -132,8 +147,22 @@ final readonly class ExceptionListener
             $data['line'] = $exception->getLine();
         }
 
-        $response = new JsonResponse($data, Response::HTTP_CONFLICT);
+        $response = new JsonResponse($data, $data['status']);
         $response->headers->set('Content-Type', 'application/problem+json');
         $event->setResponse($response);
+    }
+
+    /**
+     * MySQL and MariaDB tell the two cases apart by error code (1452: the parent
+     * row is missing); PostgreSQL gives both SQLSTATE 23503 and says which in its
+     * message ("insert or update on table … violates" for a missing parent).
+     */
+    private static function referencesAMissingRecord(ForeignKeyConstraintViolationException $exception): bool
+    {
+        return match ($exception->getCode()) {
+            1452 => true,
+            1451 => false,
+            default => str_contains($exception->getMessage(), 'insert or update on table'),
+        };
     }
 }
