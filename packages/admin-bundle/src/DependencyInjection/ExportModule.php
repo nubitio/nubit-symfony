@@ -11,6 +11,7 @@ use Nubit\AdminBundle\Export\ExportableResourceMetadataFactory;
 use Nubit\AdminBundle\Export\ExportFileStorage;
 use Nubit\AdminBundle\Export\ExportRequestService;
 use Nubit\AdminBundle\Export\ExportRowMapper;
+use Nubit\AdminBundle\Export\InlineExportExtension;
 use Nubit\AdminBundle\Export\Message\RunExportHandler;
 use Nubit\AdminBundle\Export\QueuedExportRunner;
 use Nubit\AdminBundle\Export\Writer\CsvExportWriter;
@@ -52,6 +53,13 @@ final class ExportModule
 
         $services->set(XlsxEncoder::class)->tag('serializer.encoder');
         $services->set(ExportContentDispositionListener::class);
+
+        // Without this an inline export is the first page of the grid, and
+        // nothing in the file says so.
+        $services->set(InlineExportExtension::class)->arg(
+            '$defaultInlineLimit',
+            $config['inline_limit'],
+        )->tag('api_platform.doctrine.orm.query_extension.collection', ['priority' => InlineExportExtension::PRIORITY]);
 
         // Registering the format above turns it on for every resource, so this
         // decorator takes it back off everywhere #[Exportable] is absent.
