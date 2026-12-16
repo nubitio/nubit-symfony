@@ -10,8 +10,12 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# "integration" on every push; "benchmark" (composer benchmark) seeds millions of
+# rows and takes minutes.
+SUITE="${NUBIT_TEST_SUITE:-integration}"
+
 if [[ -n "${NUBIT_TEST_DATABASE_URL:-}" ]]; then
-    exec php -d memory_limit=512M vendor/bin/phpunit --testsuite integration "$@"
+    exec php -d memory_limit=512M vendor/bin/phpunit --testsuite "$SUITE" "$@"
 fi
 
 command -v docker >/dev/null 2>&1 || {
@@ -75,4 +79,4 @@ docker run --rm \
     -e NUBIT_TEST_DATABASE_USER=integration \
     -e NUBIT_TEST_DATABASE_PASSWORD="$PG_PASSWORD" \
     "$PHP_IMAGE" \
-    php -d memory_limit=512M vendor/bin/phpunit --testsuite integration "$@"
+    php -d memory_limit=512M vendor/bin/phpunit --testsuite "$SUITE" "$@"

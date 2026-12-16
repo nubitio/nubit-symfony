@@ -548,9 +548,11 @@ muy por encima a propósito —comprueba un orden de magnitud, no mide un
 asignador—, pero las mismas filas por PhpSpreadsheet serían cientos de megas y
 fallarían por mucho.
 
-**Lo que sigue faltando del criterio:** el benchmark de lectura sobre 2M filas.
-La corrección de la paginación está verificada, pero no su comportamiento a ese
-volumen, y sembrarlo no cabe en una suite que corre en cada push.
+**El benchmark de lectura sobre 2M filas** existe desde 2026-12-16 como suite
+aparte (`composer benchmark`, semanal en GitHub Actions), porque sembrar ese
+volumen no cabe en una suite que corre en cada push. Mide la grilla sobre 2M
+filas y el export encolado de 500k contra presupuestos publicados en
+[`scale-benchmarks.md`](scale-benchmarks.md).
 
 ---
 
