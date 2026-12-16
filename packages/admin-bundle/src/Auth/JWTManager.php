@@ -7,6 +7,7 @@ namespace Nubit\AdminBundle\Auth;
 use Exception;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use Firebase\JWT\SignatureInvalidException;
 use LogicException;
 use Psr\Log\LoggerInterface;
 
@@ -14,14 +15,29 @@ final readonly class JWTManager implements JWTManagerInterface
 {
     private const string JWT_ALGORITHM = 'HS256';
 
+    /**
+     * @param list<string> $previousSecrets Secrets tokens may still be verified with, never signed with.
+     *                                      They are what makes the signing key replaceable: move the
+     *                                      old secret here, set the new one, and sessions issued under
+     *                                      the old one keep working until their refresh token expires.
+     */
     public function __construct(
         private string $secret,
         private LoggerInterface $logger,
+        private array $previousSecrets = [],
     ) {
         if (strlen(trim($this->secret)) < 32) {
             throw new LogicException(
                 'JWT secret must be at least 32 bytes for HS256. Configure APP_SECRET (or nubit_admin.auth.secret) accordingly.',
             );
+        }
+
+        foreach ($this->previousSecrets as $previousSecret) {
+            if (strlen(trim($previousSecret)) < 32) {
+                throw new LogicException(
+                    'Every entry of nubit_admin.auth.previous_secrets must be at least 32 bytes: a shorter one was never a valid signing secret.',
+                );
+            }
         }
     }
 
@@ -53,10 +69,21 @@ final readonly class JWTManager implements JWTManagerInterface
      */
     public function decode(string $token): array
     {
-        /** @var array<string, mixed> $claims */
-        $claims = get_object_vars(JWT::decode($token, new Key($this->secret, self::JWT_ALGORITHM)));
+        try {
+            return self::decodeWith($token, $this->secret);
+        } catch (SignatureInvalidException $invalidSignature) {
+            // Only a signature mismatch is worth another key. An expired or
+            // malformed token is expired or malformed under every secret.
+            foreach ($this->previousSecrets as $previousSecret) {
+                try {
+                    return self::decodeWith($token, $previousSecret);
+                } catch (SignatureInvalidException) {
+                    continue;
+                }
+            }
 
-        return $claims;
+            throw $invalidSignature;
+        }
     }
 
     public function verify(string $token): bool
@@ -85,6 +112,15 @@ final readonly class JWTManager implements JWTManagerInterface
             $this->logger->error('Invalid JWT token', ['exception' => $e]);
             return true;
         }
+    }
+
+    /** @return array<string, mixed> */
+    private static function decodeWith(string $token, #[\SensitiveParameter] string $secret): array
+    {
+        /** @var array<string, mixed> $claims */
+        $claims = get_object_vars(JWT::decode($token, new Key($secret, self::JWT_ALGORITHM)));
+
+        return $claims;
     }
 
     /** @param array<array-key, mixed> $payload */

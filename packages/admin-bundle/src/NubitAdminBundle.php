@@ -134,8 +134,24 @@ final class NubitAdminBundle extends AbstractBundle
             ->addDefaultsIfNotSet()
             ->children()
             ->scalarNode('secret')
-            ->info('Secret used to sign JWTs. Defaults to %env(APP_SECRET)%.')
+            ->info(
+                'Secret used to sign JWTs, at least 32 bytes. Defaults to %env(APP_SECRET)%; a dedicated secret is better, because APP_SECRET signs other things too and a leak of it would otherwise forge sessions. To change it without signing everyone out, list the old value in previous_secrets.',
+            )
             ->defaultValue('%env(APP_SECRET)%')
+            ->end()
+            ->arrayNode('previous_secrets')
+            ->info(
+                'Secrets tokens are still verified with but never signed with. Keep a replaced secret here for one refresh_token_ttl, then remove it.',
+            )
+            ->scalarPrototype()
+            ->end()
+            ->defaultValue([])
+            ->end()
+            ->booleanNode('revoke_access_tokens_with_session')
+            ->info(
+                'Refuse an access token once its session is signed out, killed or rotated, instead of letting it run until it expires. Costs one indexed read of the refresh-token table per authenticated request. Only applies to a refresh-token store implementing AccessSessionStoreInterface, as the bundled Doctrine store does.',
+            )
+            ->defaultTrue()
             ->end()
             ->integerNode('access_token_ttl')
             ->defaultValue(3600)
@@ -777,6 +793,8 @@ final class NubitAdminBundle extends AbstractBundle
          *     secret: string,
          *     access_token_ttl: int,
          *     refresh_token_ttl: int,
+         *     previous_secrets: list<string>,
+         *     revoke_access_tokens_with_session: bool,
          *     cookie_secure: bool,
          *     cookie_domain: ?string,
          *     csrf_protection: bool,
@@ -785,7 +803,10 @@ final class NubitAdminBundle extends AbstractBundle
          */
         $authConfig = $config['auth'];
 
-        $services->set(JWTManager::class)->arg('$secret', $authConfig['secret']);
+        $services->set(JWTManager::class)->arg('$secret', $authConfig['secret'])->arg(
+            '$previousSecrets',
+            $authConfig['previous_secrets'],
+        );
         $services->alias(JWTManagerInterface::class, JWTManager::class);
 
         $services->set(ResponseModeResolver::class);
@@ -810,7 +831,14 @@ final class NubitAdminBundle extends AbstractBundle
         // a badge nothing resolves fails the whole passport.
         /** @var array{enabled: bool} $identityEnabled Read here because the authenticator is registered above the module. */
         $identityEnabled = $config['identity'];
-        $services->set(JWTAuthenticator::class)->arg('$secondFactorEnabled', $identityEnabled['enabled']);
+        $authenticator = $services->set(JWTAuthenticator::class)->arg(
+            '$secondFactorEnabled',
+            $identityEnabled['enabled'],
+        );
+        if (!$authConfig['revoke_access_tokens_with_session']) {
+            // Autowiring would hand it the store; null is what switches the check off.
+            $authenticator->arg('$refreshTokenStore', null);
+        }
 
         $services->set(CsrfProtectionListener::class)->arg('$enabled', $authConfig['csrf_protection'])->arg(
             '$trustedOrigins',

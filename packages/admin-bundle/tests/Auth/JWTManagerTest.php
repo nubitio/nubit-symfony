@@ -38,6 +38,62 @@ final class JWTManagerTest extends TestCase
         self::assertFalse($this->manager->verify($tampered));
     }
 
+    /**
+     * Replacing the signing secret must not sign everyone out: a token issued
+     * under the old one is still verified, and new ones use the new one.
+     */
+    public function testATokenSignedWithAPreviousSecretIsStillAccepted(): void
+    {
+        $before = new JWTManager('the-old-secret-with-32-or-more-chars!!', new NullLogger());
+        $after = new JWTManager(
+            'the-new-secret-with-32-or-more-chars!!',
+            new NullLogger(),
+            ['an-even-older-secret-32-or-more-chars!', 'the-old-secret-with-32-or-more-chars!!'],
+        );
+
+        $issuedBefore = $before->encode(['username' => 'jane'], 3600);
+
+        self::assertSame('jane', $after->decode($issuedBefore)['username']);
+        self::assertFalse($before->verify($after->encode(['username' => 'jane'], 3600)));
+    }
+
+    public function testAPreviousSecretDoesNotRescueAnExpiredToken(): void
+    {
+        $before = new JWTManager('the-old-secret-with-32-or-more-chars!!', new NullLogger());
+        $after = new JWTManager(
+            'the-new-secret-with-32-or-more-chars!!',
+            new NullLogger(),
+            [
+                'the-old-secret-with-32-or-more-chars!!',
+            ],
+        );
+
+        $this->expectException(\Firebase\JWT\ExpiredException::class);
+
+        $after->decode($before->encode(['username' => 'jane', 'exp' => time() - 60]));
+    }
+
+    public function testATokenUnderNoKnownSecretIsStillRejected(): void
+    {
+        $stranger = new JWTManager('nobody-ever-configured-this-secret-here', new NullLogger());
+        $manager = new JWTManager(
+            'the-new-secret-with-32-or-more-chars!!',
+            new NullLogger(),
+            [
+                'the-old-secret-with-32-or-more-chars!!',
+            ],
+        );
+
+        self::assertFalse($manager->verify($stranger->encode(['username' => 'jane'], 3600)));
+    }
+
+    public function testAShortPreviousSecretIsRejected(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        new JWTManager('the-new-secret-with-32-or-more-chars!!', new NullLogger(), ['too-short']);
+    }
+
     public function testVerifyRejectsTokenFromOtherSecret(): void
     {
         $other = new JWTManager('another-secret-also-32-plus-characters', new NullLogger());

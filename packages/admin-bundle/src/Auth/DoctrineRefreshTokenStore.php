@@ -9,7 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Nubit\AdminBundle\Entity\RefreshToken;
 use Symfony\Component\HttpFoundation\RequestStack;
 
-final readonly class DoctrineRefreshTokenStore implements RefreshTokenStoreInterface
+final readonly class DoctrineRefreshTokenStore implements RefreshTokenStoreInterface, AccessSessionStoreInterface
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -36,6 +36,24 @@ final readonly class DoctrineRefreshTokenStore implements RefreshTokenStoreInter
     public function isActiveByHash(string $tokenHash): bool
     {
         return null !== $this->findActiveByHash($tokenHash);
+    }
+
+    public function isSessionActive(string $sessionId): bool
+    {
+        // Served by the unique index on jti. Only the identifier is selected:
+        // this runs on every authenticated request and has no use for the row.
+        return null !== $this->entityManager
+            ->createQueryBuilder()
+            ->select('rt.id')
+            ->from(RefreshToken::class, 'rt')
+            ->where('rt.jti = :jti')
+            ->andWhere('rt.revokedAt IS NULL')
+            ->andWhere('rt.expiresAt > :now')
+            ->setParameter('jti', $sessionId)
+            ->setParameter('now', new DateTimeImmutable())
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     public function consumeByHash(string $tokenHash): bool
