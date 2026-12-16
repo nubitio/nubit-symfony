@@ -56,7 +56,7 @@
         "symfony/expression-language": "^7.4 || ^8.0",
         "symfony/http-client": "^7.4 || ^8.0",
         "symfony/mailer": "^7.4 || ^8.0",
-        "symfony/mercure": "^0.9"
+        "symfony/mercure": "^0.10"
     },
     "autoload": {
         "psr-4": {
