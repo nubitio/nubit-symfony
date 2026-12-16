@@ -11,6 +11,10 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * Issues access/refresh token pairs. Claims come from the configured
  * TokenClaimsProviderInterface; refresh tokens are persisted (hashed) through
  * the RefreshTokenStoreInterface for rotation/revocation.
+ *
+ * The two tokens of a pair are one session: the access token's `sid` is the
+ * refresh token's `jti`, which is how the authenticator refuses an access token
+ * whose session has been signed out or killed (AccessSessionStoreInterface).
  */
 final readonly class TokenGenerator
 {
@@ -38,12 +42,15 @@ final readonly class TokenGenerator
             'username' => $user->getUserIdentifier(),
         ];
 
+        $refreshTokenJti = bin2hex(random_bytes(16));
+
         $accessToken = $this->jwtManager->encode([
             ...$payload,
             'exp' => $accessTokenExpiresAt,
+            'jti' => bin2hex(random_bytes(16)),
+            'sid' => $refreshTokenJti,
         ]);
 
-        $refreshTokenJti = bin2hex(random_bytes(16));
         $refreshToken = $this->jwtManager->encode([
             ...$payload,
             'exp' => $refreshTokenExpiresAt,

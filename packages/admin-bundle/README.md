@@ -11,7 +11,7 @@ composer require nubitio/admin-bundle
 Registers automatically:
 
 - The **API Platform bridge** from `nubitio/api-platform`: `DataGridFilter`, translated OpenAPI docs with `x-crud` hints, pagination headers, domain-exception mapping.
-- **Dual JWT auth**: `POST /api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/change-password`, `GET /api/me`. Web clients get HttpOnly cookies; mobile/API clients get tokens in the body (`response_mode: json` or `X-Client-Type: android|ios`). Refresh tokens are rotated and stored hashed (Doctrine entity `nubit_refresh_token`); changing the password revokes every session and re-issues tokens for the current one. Purge old tokens with `bin/console nubit:auth:purge-refresh-tokens`.
+- **Dual JWT auth**: `POST /api/auth/login`, `/api/auth/refresh`, `/api/auth/logout`, `/api/auth/change-password`, `GET /api/me`. Web clients get HttpOnly cookies; mobile/API clients get tokens in the body (`response_mode: json` or `X-Client-Type: android|ios`). Refresh tokens are rotated and stored hashed (Doctrine entity `nubit_refresh_token`); changing the password revokes every session and re-issues tokens for the current one. An access token ends with its session: after logout, a killed session or a refresh, the access token already issued is refused, not left to run until it expires (see [Sessions and the signing secret](#sessions-and-the-signing-secret)). Purge old tokens with `bin/console nubit:auth:purge-refresh-tokens`.
 - **CSRF protection for cookie auth** (`nubit_admin.auth.csrf_protection`, on by default — see [CSRF policy](#csrf-policy-for-cookie-authenticated-mutations) below): `POST`/`PUT`/`PATCH`/`DELETE` requests authenticated via the `AUTH_TOKEN`/`REFRESH_TOKEN` cookie must carry a `X-CSRF-Token` header matching the readable `CSRF_TOKEN` cookie set on login/refresh. Bearer-token and `X-Api-Key` clients are exempt — the browser never attaches those automatically, so they are not exposed to CSRF the same way.
 - **Mercure** (`nubit_admin.mercure.enabled: true`): issues the `mercureAuthorization` subscriber-JWT cookie on login/refresh so the React grids receive live updates. Replace `MercureCookieDecorator` to scope topics per tenant/user.
 - **Fail-safe Mercure publishing** (`mercure.fail_safe`, on by default whenever MercureBundle is installed): API Platform publishes `mercure: true` updates after the flush, so a dead hub used to turn an already-persisted write into a 500 — clients retry and duplicate data. The bundle decorates the default hub: during HTTP requests publish failures are logged and swallowed (response stays 2xx, live refresh degrades to manual); in messenger workers and console commands they are rethrown, so routing `Symfony\Component\Mercure\Update` to an async transport keeps full retry/delivery semantics. Apps with a custom hub name decorate it themselves with `Nubit\AdminBundle\Mercure\FailSafeHub`.
@@ -62,6 +62,43 @@ security:
 ```
 
 3. Create the refresh-token table: `bin/console make:migration && bin/console doctrine:migrations:migrate` (the bundle's `RefreshToken` entity is auto-mapped).
+
+## Sessions and the signing secret
+
+**An access token ends with its session.** The two tokens of a pair are one
+session: the access token carries `sid`, the `jti` of its refresh token. On
+every authenticated request the bundle checks that this refresh token is still
+active, so signing out, killing a session from the session list, changing the
+password or refreshing all stop the access token at once. Without the check a
+copied access token kept working for up to `access_token_ttl` after the user
+signed out.
+
+- It costs one read of `nubit_refresh_token` by its unique `jti` per
+  authenticated request. `revoke_access_tokens_with_session: false` turns it
+  off.
+- It applies when the refresh-token store implements
+  `AccessSessionStoreInterface`, as the bundled Doctrine store does. A custom
+  store that does not is not asked, and its access tokens run until they expire.
+- Tokens issued before the upgrade carry no `sid` and are accepted; they expire
+  within one `access_token_ttl`.
+- A client using an access token that was just replaced by a refresh gets a 401
+  and must use the new one. Clients that refresh on 401 are unaffected.
+
+**Use a dedicated signing secret, and rotate it without signing anyone out.**
+`auth.secret` defaults to `APP_SECRET`, which Symfony also uses for other
+signatures; a leak of it would let someone forge sessions. To move to its own
+secret, or to replace a secret:
+
+```yaml
+nubit_admin:
+    auth:
+        secret: '%env(JWT_SECRET)%'              # new tokens are signed with this
+        previous_secrets: ['%env(APP_SECRET)%']  # still accepted, never used to sign
+```
+
+Sessions issued under the old secret keep working and move to the new one at
+their next refresh. Remove the entry after one `refresh_token_ttl`; from then on
+the old secret opens nothing.
 
 ## CSRF policy for cookie-authenticated mutations
 
@@ -650,9 +687,11 @@ internal skeletons work with zero config.
 nubit_admin:
     app_profile: internal   # internal | saas | hybrid
     auth:
-        secret: '%env(APP_SECRET)%'   # >= 32 bytes (HS256)
+        secret: '%env(APP_SECRET)%'   # >= 32 bytes (HS256); prefer a dedicated secret
+        previous_secrets: []          # replaced secrets, still accepted for verification
         access_token_ttl: 3600
         refresh_token_ttl: 1209600    # 14 days
+        revoke_access_tokens_with_session: true  # an access token ends with its session
         cookie_secure: true
         csrf_protection: true         # require X-CSRF-Token on cookie-authenticated mutations
     time:

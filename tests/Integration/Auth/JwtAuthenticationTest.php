@@ -203,6 +203,82 @@ final class JwtAuthenticationTest extends IntegrationTestCase
         );
     }
 
+    /**
+     * Signing out has to end the session that is in the browser now, not only
+     * stop the next one from being issued: the access token already in a stolen
+     * cookie used to keep working until it expired.
+     */
+    public function testLogoutAlsoEndsTheAccessToken(): void
+    {
+        $login = $this->login();
+        $refreshToken = $this->cookieValue($login, JWTAuthenticator::REFRESH_COOKIE);
+        $accessToken = $this->cookieValue($login, JWTAuthenticator::AUTH_COOKIE);
+
+        $before = $this->jsonRequest('GET', '/api/me', headers: ['Authorization' => 'Bearer ' . $accessToken]);
+        self::assertSame(Response::HTTP_OK, $before->getStatusCode());
+
+        $this->jsonRequest(
+            'POST',
+            '/api/auth/logout',
+            headers: ['Authorization' => 'Bearer ' . $accessToken],
+            cookies: [JWTAuthenticator::REFRESH_COOKIE => $refreshToken],
+        );
+
+        $after = $this->jsonRequest('GET', '/api/me', headers: ['Authorization' => 'Bearer ' . $accessToken]);
+
+        self::assertSame(
+            Response::HTTP_UNAUTHORIZED,
+            $after->getStatusCode(),
+            'The access token still worked after logout.',
+        );
+    }
+
+    /** One session ending must not touch another of the same user. */
+    public function testLogoutLeavesTheUsersOtherSessionsAlone(): void
+    {
+        $laptop = $this->login();
+        $phone = $this->login();
+
+        $this->jsonRequest(
+            'POST',
+            '/api/auth/logout',
+            headers: ['Authorization' => 'Bearer ' . $this->cookieValue($laptop, JWTAuthenticator::AUTH_COOKIE)],
+            cookies: [
+                JWTAuthenticator::REFRESH_COOKIE => $this->cookieValue($laptop, JWTAuthenticator::REFRESH_COOKIE),
+            ],
+        );
+
+        $stillIn = $this->jsonRequest('GET', '/api/me', headers: [
+            'Authorization' => 'Bearer ' . $this->cookieValue($phone, JWTAuthenticator::AUTH_COOKIE),
+        ]);
+
+        self::assertSame(Response::HTTP_OK, $stillIn->getStatusCode());
+    }
+
+    /** After a refresh the new access token works and the replaced one does not. */
+    public function testRefreshRetiresTheAccessTokenItReplaces(): void
+    {
+        $login = $this->login();
+        $oldAccess = $this->cookieValue($login, JWTAuthenticator::AUTH_COOKIE);
+
+        $refreshed = $this->jsonRequest(
+            'POST',
+            '/api/auth/refresh',
+            body: ['refreshToken' => $this->cookieValue($login, JWTAuthenticator::REFRESH_COOKIE)],
+            headers: ['X-Client-Type' => 'android'],
+        );
+        self::assertSame(Response::HTTP_OK, $refreshed->getStatusCode(), (string) $refreshed->getContent());
+
+        /** @var array{token: string} $tokens */
+        $tokens = json_decode((string) $refreshed->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $withNew = $this->jsonRequest('GET', '/api/me', headers: ['Authorization' => 'Bearer ' . $tokens['token']]);
+        $withOld = $this->jsonRequest('GET', '/api/me', headers: ['Authorization' => 'Bearer ' . $oldAccess]);
+
+        self::assertSame(Response::HTTP_OK, $withNew->getStatusCode());
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $withOld->getStatusCode());
+    }
+
     // ── CSRF policy (issue #3) ───────────────────────────────────────────────
 
     /**

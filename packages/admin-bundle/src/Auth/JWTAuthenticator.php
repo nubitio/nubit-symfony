@@ -72,6 +72,12 @@ class JWTAuthenticator extends AbstractAuthenticator implements AuthenticationEn
          * the field.
          */
         private readonly bool $secondFactorEnabled = false,
+        /**
+         * Asked whether an access token's session is still alive, when it is a
+         * store that can answer ({@see AccessSessionStoreInterface}). Null, or a
+         * store that cannot, leaves access tokens valid until they expire.
+         */
+        private readonly ?RefreshTokenStoreInterface $refreshTokenStore = null,
     ) {}
 
     #[Override]
@@ -131,6 +137,8 @@ class JWTAuthenticator extends AbstractAuthenticator implements AuthenticationEn
             throw new AuthenticationException('Invalid token', Response::HTTP_UNAUTHORIZED);
         }
 
+        $this->assertSessionIsAlive($tokenData, $username);
+
         // DefaultTokenClaimsProvider always sets 'tenantName' — null when no
         // tenant is active — so only a present-but-non-string, non-null value
         // (tampering) is invalid; a legitimate null just means "no tenant".
@@ -161,6 +169,35 @@ class JWTAuthenticator extends AbstractAuthenticator implements AuthenticationEn
         $passport->setAttribute('token', $jwtToken);
 
         return $passport;
+    }
+
+    /**
+     * Refuses an access token whose session was signed out or killed.
+     *
+     * The signature only proves the token was issued; without this it stays
+     * good until it expires, whatever happened to the session since. Answered
+     * as an expired session, which is what it is to the client: it tries its
+     * refresh token, that fails too, and the user signs in again.
+     *
+     * A token without `sid` was issued before sessions were bound to tokens.
+     * It is accepted, and expires within one `access_token_ttl` of the upgrade.
+     *
+     * @param array<string, mixed> $tokenData
+     */
+    private function assertSessionIsAlive(array $tokenData, string $username): void
+    {
+        if (!$this->refreshTokenStore instanceof AccessSessionStoreInterface) {
+            return;
+        }
+
+        $sessionId = self::stringClaim($tokenData, 'sid');
+        if (null === $sessionId || $this->refreshTokenStore->isSessionActive($sessionId)) {
+            return;
+        }
+
+        $this->logger->notice('JWT access token refused: its session has ended', ['username' => $username]);
+
+        throw new AuthenticationException('Session expired', Response::HTTP_UNAUTHORIZED);
     }
 
     private function authenticateWithCredentials(Request $request): Passport

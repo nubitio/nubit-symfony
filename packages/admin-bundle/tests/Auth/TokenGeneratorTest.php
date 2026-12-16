@@ -49,6 +49,34 @@ final class TokenGeneratorTest extends TestCase
         self::assertSame($pair->refreshTokenExpiresAt, $refresh['exp']);
     }
 
+    /** The pair is one session: the access token names the refresh token that can end it. */
+    public function testTheAccessTokenNamesItsSession(): void
+    {
+        $user = new InMemoryUser('jane@example.com', null, ['ROLE_USER']);
+
+        $pair = $this->generator->generateTokenPair($user);
+        $access = $this->jwtManager->decode($pair->accessToken);
+        $refresh = $this->jwtManager->decode($pair->refreshToken);
+
+        self::assertIsString($access['sid']);
+        self::assertSame($refresh['jti'], $access['sid']);
+        self::assertIsString($access['jti']);
+        self::assertNotSame($refresh['jti'], $access['jti']);
+        self::assertArrayNotHasKey('sid', $refresh);
+        self::assertTrue($this->store->isSessionActive($access['sid']));
+    }
+
+    public function testEveryAccessTokenHasItsOwnIdentifier(): void
+    {
+        $user = new InMemoryUser('jane@example.com', null, ['ROLE_USER']);
+
+        $first = $this->jwtManager->decode($this->generator->generateTokenPair($user)->accessToken);
+        $second = $this->jwtManager->decode($this->generator->generateTokenPair($user)->accessToken);
+
+        self::assertNotSame($first['jti'], $second['jti']);
+        self::assertNotSame($first['sid'], $second['sid']);
+    }
+
     public function testPersistsHashedRefreshToken(): void
     {
         $user = new InMemoryUser('jane@example.com', null, ['ROLE_USER']);

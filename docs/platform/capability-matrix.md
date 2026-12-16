@@ -76,8 +76,8 @@ ratify or replace them.
 
 ## Known gaps this matrix surfaces (tracked separately)
 
-- #33 — access-token strategy, the duplicated row-scope loader, splitting
-  `NubitAdminBundle` into per-module loaders, and the static-analysis baseline.
+- #33 — the duplicated row-scope loader, splitting `NubitAdminBundle` into
+  per-module loaders, and the static-analysis baseline.
 - `tenant-bundle` and `workflow-bundle` each run in one product now, but not in
   `nubit-skeleton`. They stay "Pilot" under the definitions above until the
   reference application exercises them, or the definition is changed to count a

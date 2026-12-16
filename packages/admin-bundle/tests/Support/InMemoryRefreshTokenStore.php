@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Nubit\AdminBundle\Tests\Support;
 
 use DateTimeImmutable;
+use Nubit\AdminBundle\Auth\AccessSessionStoreInterface;
 use Nubit\AdminBundle\Auth\RefreshTokenStoreInterface;
 
-final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
+final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface, AccessSessionStoreInterface
 {
     /** @var array<string, array{jti: string, userIdentifier: string, expiresAt: DateTimeImmutable, revoked: bool}> */
     public array $tokens = [];
@@ -27,6 +28,17 @@ final class InMemoryRefreshTokenStore implements RefreshTokenStoreInterface
         $token = $this->tokens[$tokenHash] ?? null;
 
         return null !== $token && !$token['revoked'] && $token['expiresAt'] > new DateTimeImmutable();
+    }
+
+    public function isSessionActive(string $sessionId): bool
+    {
+        foreach ($this->tokens as $hash => $token) {
+            if ($token['jti'] === $sessionId) {
+                return $this->isActiveByHash($hash);
+            }
+        }
+
+        return false;
     }
 
     public function consumeByHash(string $tokenHash): bool
