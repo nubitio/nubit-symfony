@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nubit\Tests\Integration\ApiPlatform;
 
 use Nubit\AdminBundle\NubitAdminBundle;
+use Nubit\ApiPlatform\Doctrine\Filter\DataGridFilter;
 use Nubit\Tests\Integration\Fixture\Entity\Invoice;
 use Nubit\Tests\Integration\IntegrationTestCase;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -140,6 +141,36 @@ final class DataGridFilterTest extends IntegrationTestCase
 
         self::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
         self::assertCount(3, $this->numbers($response));
+    }
+
+    /**
+     * Past the ceiling the request is refused as the client's mistake, with a
+     * message that names the limit — not served slowly, and not served trimmed.
+     */
+    public function testAFilterPastTheCriteriaCeilingIsABadRequest(): void
+    {
+        $response = $this->grid([
+            'filter' => json_encode(
+                array_fill(0, DataGridFilter::MAX_FILTER_CRITERIA + 1, ['number', 'contains', 'A']),
+                JSON_THROW_ON_ERROR,
+            ),
+        ]);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), (string) $response->getContent());
+        self::assertStringContainsString('at most 100 criteria', (string) $response->getContent());
+    }
+
+    /** The largest query the ceilings allow is one PostgreSQL actually runs. */
+    public function testAFilterAtEveryCeilingRunsOnPostgres(): void
+    {
+        $numbers = $this->numbers($this->grid([
+            'filter' => json_encode([
+                ...array_fill(0, DataGridFilter::MAX_FILTER_CRITERIA - 1, ['number', 'contains', 'A-']),
+                ['number', 'in', ['A-001', ...array_fill(0, DataGridFilter::MAX_FILTER_VALUES - 1, 'none')]],
+            ], JSON_THROW_ON_ERROR),
+        ]));
+
+        self::assertSame(['A-001'], $numbers);
     }
 
     public function testUnknownFieldDoesNotProduceAServerError(): void

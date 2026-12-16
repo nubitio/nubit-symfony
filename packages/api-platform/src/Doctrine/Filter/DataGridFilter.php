@@ -11,6 +11,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Nubit\ApiPlatform\Doctrine\GridScaleRegistry;
+use Nubit\ApiPlatform\Exception\GridQueryTooComplexException;
 use Nubit\ApiPlatform\Exception\SortNotSupportedException;
 use Override;
 use Psr\Log\LoggerInterface;
@@ -28,6 +29,31 @@ use Throwable;
  */
 class DataGridFilter extends AbstractFilter
 {
+    /**
+     * What one grid request may ask of the database.
+     *
+     * `sort` and `filter` arrive from the query string, so their size is chosen
+     * by whoever sends the request. Each criterion becomes a predicate and a
+     * bound parameter, and each `LIKE` among them a scan PostgreSQL cannot
+     * always serve from an index: without a ceiling, one request can carry
+     * thousands of them. The ceilings sit far above what a grid produces — a
+     * screen with every column filtered and a long multi-select is still an
+     * order of magnitude below them.
+     */
+    public const int MAX_SORT_FIELDS = 8;
+
+    /** Criteria in one `filter`, counted across every nested group. */
+    public const int MAX_FILTER_CRITERIA = 100;
+
+    /** How deep groups of criteria may nest. */
+    public const int MAX_FILTER_DEPTH = 8;
+
+    /** Values in one criterion, which is what bounds an `in` list. */
+    public const int MAX_FILTER_VALUES = 500;
+
+    /** Characters in one filter value. */
+    public const int MAX_FILTER_VALUE_LENGTH = 1_000;
+
     /**
      * @param array<string, mixed>|null            $properties
      * @param iterable<GridVirtualFieldInterface>  $virtualFields
@@ -90,7 +116,8 @@ class DataGridFilter extends AbstractFilter
         }
 
         if ('filter' === $property) {
-            $this->applyFilter($queryBuilder, $resourceClass, self::decodeGridParam($value));
+            $criteria = 0;
+            $this->applyFilter($queryBuilder, $resourceClass, self::decodeGridParam($value), $criteria);
         }
 
         if ('searchValue' === $property && isset($context['filters']['searchExpr'])) {
@@ -326,6 +353,14 @@ class DataGridFilter extends AbstractFilter
      */
     private function applySort(QueryBuilder $queryBuilder, string $resourceClass, array $sort): void
     {
+        if (count($sort) > self::MAX_SORT_FIELDS) {
+            throw new GridQueryTooComplexException(sprintf(
+                'A grid can be sorted by at most %d fields; this request names %d.',
+                self::MAX_SORT_FIELDS,
+                count($sort),
+            ));
+        }
+
         foreach ($sort as $sortParam) {
             if (is_string($sortParam)) {
                 $sortParam = json_decode($sortParam, true);
@@ -396,10 +431,53 @@ class DataGridFilter extends AbstractFilter
     }
 
     /**
-     * @param array<int, mixed> $filter
+     * Refuses a criterion whose value is larger than a grid ever sends.
+     *
+     * Checked before the criterion reaches a virtual field too, so a field that
+     * builds its own predicate inherits the same ceiling.
      */
-    private function applyFilter(QueryBuilder $queryBuilder, string $resourceClass, array $filter): void
+    private static function assertBoundedValue(string $field, mixed $value): void
     {
+        if (is_array($value) && count($value) > self::MAX_FILTER_VALUES) {
+            throw new GridQueryTooComplexException(sprintf(
+                'The filter on "%s" lists %d values; at most %d are accepted in one criterion.',
+                $field,
+                count($value),
+                self::MAX_FILTER_VALUES,
+            ));
+        }
+
+        /** @var mixed $item */
+        foreach (is_array($value) ? $value : [$value] as $item) {
+            if (is_string($item) && mb_strlen($item) > self::MAX_FILTER_VALUE_LENGTH) {
+                throw new GridQueryTooComplexException(sprintf(
+                    'The filter on "%s" carries a value of %d characters; at most %d are accepted.',
+                    $field,
+                    mb_strlen($item),
+                    self::MAX_FILTER_VALUE_LENGTH,
+                ));
+            }
+        }
+    }
+
+    /**
+     * @param array<int, mixed> $filter
+     * @param int               $criteria criteria applied so far in this request, across every nested group
+     */
+    private function applyFilter(
+        QueryBuilder $queryBuilder,
+        string $resourceClass,
+        array $filter,
+        int &$criteria,
+        int $depth = 1,
+    ): void {
+        if ($depth > self::MAX_FILTER_DEPTH) {
+            throw new GridQueryTooComplexException(sprintf(
+                'Filter groups can nest at most %d levels deep.',
+                self::MAX_FILTER_DEPTH,
+            ));
+        }
+
         // A single leaf may arrive unwrapped (`filter[0]=name&filter[1]==&filter[2]=x`).
         // Wrap it so the loop below always walks a list of criteria.
         if (self::isFilterLeaf($filter)) {
@@ -423,7 +501,7 @@ class DataGridFilter extends AbstractFilter
             }
 
             if (is_array($filterParam[0])) {
-                $this->applyFilter($queryBuilder, $resourceClass, $filterParam);
+                $this->applyFilter($queryBuilder, $resourceClass, $filterParam, $criteria, $depth + 1);
                 continue;
             }
 
@@ -437,6 +515,15 @@ class DataGridFilter extends AbstractFilter
 
             $field = (string) $filterParam[0];
             $op = (string) $filterParam[1];
+
+            if (++$criteria > self::MAX_FILTER_CRITERIA) {
+                throw new GridQueryTooComplexException(sprintf(
+                    'A grid filter can combine at most %d criteria.',
+                    self::MAX_FILTER_CRITERIA,
+                ));
+            }
+
+            self::assertBoundedValue($field, $filterParam[2] ?? null);
 
             $virtualField = $this->findVirtualField($resourceClass, $field);
             if (null !== $virtualField) {

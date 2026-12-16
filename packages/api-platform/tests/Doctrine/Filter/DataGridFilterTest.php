@@ -11,6 +11,7 @@ use Doctrine\ORM\Query\Expr;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Nubit\ApiPlatform\Doctrine\Filter\DataGridFilter;
+use Nubit\ApiPlatform\Exception\GridQueryTooComplexException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -418,6 +419,104 @@ final class DataGridFilterTest extends TestCase
     }
 
     // ── harness ───────────────────────────────────────────────────────────
+
+    // ── ceilings ──────────────────────────────────────────────────────────
+
+    /** @return iterable<string, array{string, mixed, string}> */
+    public static function oversizedQueries(): iterable
+    {
+        yield 'more sort fields than a grid has use for' => [
+            'sort',
+            array_fill(0, DataGridFilter::MAX_SORT_FIELDS + 1, ['selector' => 'name', 'desc' => false]),
+            'sorted by at most',
+        ];
+
+        yield 'more criteria than the ceiling' => [
+            'filter',
+            array_fill(0, DataGridFilter::MAX_FILTER_CRITERIA + 1, ['name', '=', 'Acme']),
+            'at most 100 criteria',
+        ];
+
+        // The count is across the whole filter: splitting the same criteria
+        // over groups must not buy more of them.
+        yield 'criteria spread over nested groups' => [
+            'filter',
+            array_fill(0, 3, array_fill(0, 40, ['name', '=', 'Acme'])),
+            'at most 100 criteria',
+        ];
+
+        $nested = ['name', '=', 'Acme'];
+        for ($level = 0; $level <= DataGridFilter::MAX_FILTER_DEPTH; ++$level) {
+            $nested = [$nested, 'and', ['segment', '=', 'retail']];
+        }
+
+        yield 'groups nested past the ceiling' => ['filter', $nested, 'levels deep'];
+
+        yield 'an in list longer than the ceiling' => [
+            'filter',
+            ['segment', 'in', array_fill(0, DataGridFilter::MAX_FILTER_VALUES + 1, 'retail')],
+            'lists 501 values',
+        ];
+
+        yield 'a value longer than the ceiling' => [
+            'filter',
+            ['name', 'contains', str_repeat('a', DataGridFilter::MAX_FILTER_VALUE_LENGTH + 1)],
+            'value of 1001 characters',
+        ];
+
+        yield 'the published JSON form is bounded like the bracket form' => [
+            'filter',
+            json_encode(array_fill(0, DataGridFilter::MAX_FILTER_CRITERIA + 1, ['name', '=', 'Acme'])),
+            'at most 100 criteria',
+        ];
+    }
+
+    /**
+     * The size of `sort` and `filter` is chosen by the sender. Past the ceiling
+     * the request is refused — never trimmed, which would return rows the user
+     * asked to exclude.
+     */
+    #[DataProvider('oversizedQueries')]
+    public function testAQueryPastACeilingIsRefused(string $property, mixed $value, string $expectedMessage): void
+    {
+        $queryBuilder = self::queryBuilder();
+
+        $this->expectException(GridQueryTooComplexException::class);
+        $this->expectExceptionMessage($expectedMessage);
+
+        self::filter()->applyGridParam($queryBuilder, $property, $value);
+    }
+
+    public function testAQueryAtEveryCeilingIsStillServed(): void
+    {
+        $queryBuilder = self::queryBuilder();
+        $filter = self::filter();
+
+        $filter->applyGridParam($queryBuilder, 'sort', array_fill(0, DataGridFilter::MAX_SORT_FIELDS, [
+            'selector' => 'name',
+            'desc' => false,
+        ]));
+        $filter->applyGridParam($queryBuilder, 'filter', [
+            ...array_fill(0, DataGridFilter::MAX_FILTER_CRITERIA - 2, ['name', '=', 'Acme']),
+            ['segment', 'in', array_fill(0, DataGridFilter::MAX_FILTER_VALUES, 'retail')],
+            ['name', 'contains', str_repeat('a', DataGridFilter::MAX_FILTER_VALUE_LENGTH)],
+        ]);
+
+        self::assertSame(DataGridFilter::MAX_FILTER_CRITERIA, $queryBuilder->getParameters()->count());
+    }
+
+    /** Each request starts its own count: the filter is one shared service. */
+    public function testTheCriteriaCountDoesNotCarryOverBetweenRequests(): void
+    {
+        $filter = self::filter();
+        $criteria = array_fill(0, DataGridFilter::MAX_FILTER_CRITERIA, ['name', '=', 'Acme']);
+
+        $filter->applyGridParam(self::queryBuilder(), 'filter', $criteria);
+        $second = self::queryBuilder();
+        $filter->applyGridParam($second, 'filter', $criteria);
+
+        self::assertSame(DataGridFilter::MAX_FILTER_CRITERIA, $second->getParameters()->count());
+    }
 
     /**
      * @param array<string, string> $fieldTypes   Doctrine field name => type.
