@@ -128,6 +128,25 @@ final class ModuleWiringTest extends IntegrationTestCase
         );
     }
 
+    /**
+     * Symfony 8.2 places a service tagged `messenger.middleware` on the buses its `bus` attribute names, and
+     * refuses the tag without one. Before that the tag meant nothing, so an application with observability on
+     * and a message bus stopped compiling the day it moved to 8.2.
+     */
+    public function testObservabilityCompilesNextToAMessageBus(): void
+    {
+        $this->boot(
+            [NubitAdminBundle::class],
+            [
+                'framework' => ['messenger' => ['enabled' => true]],
+                'nubit_admin' => $this->config(['observability' => true]),
+            ],
+            self::fixtureMapping(),
+        );
+
+        self::assertTrue($this->container()->has('messenger.default_bus'));
+    }
+
     public function testEmailChannelIsRegisteredWhenAMailerExists(): void
     {
         $this->boot(
