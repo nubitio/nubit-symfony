@@ -646,7 +646,7 @@ final class NubitAdminBundle extends AbstractBundle
             ->children()
             ->booleanNode('enabled')
             ->info(
-                'Enable the "xlsx" export format. Resources opt in individually with #[Exportable]: their GET endpoints then answer /resource.xlsx or Accept: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet with a spreadsheet of every row matching the query, pagination removed. Resources without the attribute answer 406 and do not advertise the format. Requires phpoffice/phpspreadsheet with ext-zip and ext-gd. Pairs with the frontend toolbar button, gated separately by permissions.canExport.',
+                'Enable the "xlsx" export format. Resources opt in individually with #[Exportable]: their GET endpoints then answer /resource.xlsx or Accept: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet with a spreadsheet of every row matching the query, pagination removed, up to export.inline_limit rows (413 past it). Resources without the attribute answer 406 and do not advertise the format. Requires phpoffice/phpspreadsheet with ext-zip and ext-gd. Pairs with the frontend toolbar button, gated separately by permissions.canExport.',
             )
             ->defaultFalse()
             ->end()
@@ -661,7 +661,9 @@ final class NubitAdminBundle extends AbstractBundle
             ->defaultValue('%kernel.project_dir%/var/exports')
             ->end()
             ->integerNode('inline_limit')
-            ->info('Rows above which an export is queued. Overridden per resource by #[GridScale].')
+            ->info(
+                'Rows an inline export may hold: past it the "xlsx" format answers 413 and the export has to be queued. Overridden per resource by #[GridScale]; never above the 20,000 rows the inline writer accepts.',
+            )
             ->defaultValue(5000)
             ->end()
             ->scalarNode('queued_security')

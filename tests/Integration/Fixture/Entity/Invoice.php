@@ -9,6 +9,7 @@ use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\GetCollection;
 use Doctrine\ORM\Mapping as ORM;
+use Nubit\ApiPlatform\Attribute\Exportable;
 use Nubit\ApiPlatform\Doctrine\Filter\DataGridFilter;
 
 /**
@@ -29,6 +30,7 @@ use Nubit\ApiPlatform\Doctrine\Filter\DataGridFilter;
     'summary' => true,
 ]])]
 #[ApiFilter(DataGridFilter::class)]
+#[Exportable]
 class Invoice implements FixtureEntity
 {
     #[ORM\Id]
