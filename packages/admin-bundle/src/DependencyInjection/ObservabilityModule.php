@@ -81,10 +81,13 @@ final class ObservabilityModule
                 'method' => 'onResponse',
                 'priority' => -2048,
             ]);
+        // Symfony 8.2 puts a service tagged `messenger.middleware` on the buses its `bus` attribute names ("*" for
+        // all) and refuses the tag without one. Older versions ignore the tag: there an application lists the
+        // middleware under `framework.messenger.buses.<bus>.middleware`.
         $services->set(TracingMiddleware::class)->arg(
             '$tracer',
             service('nubit.observability.tracer'),
-        )->tag('messenger.middleware', ['priority' => 1000]);
+        )->tag('messenger.middleware', ['bus' => '*']);
         $services->set(DbalTracer::class)->arg('$tracer', service('nubit.observability.tracer'));
         $services->set(TracingDriverMiddleware::class)->tag('doctrine.middleware', ['priority' => 1000]);
     }
