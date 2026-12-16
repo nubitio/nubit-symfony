@@ -121,6 +121,7 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
         $result = $normalizer->normalize(new \stdClass());
 
         $property = $result['hydra:supportedClass'][0]['hydra:supportedProperty'][0];
+        self::assertIsArray($property);
         self::assertArrayNotHasKey('hydra:title', $property);
     }
 
@@ -144,6 +145,7 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
         $result = $normalizer->normalize(new \stdClass());
 
         $property = $result['hydra:supportedClass'][0]['hydra:supportedProperty'][0];
+        self::assertIsArray($property);
         self::assertArrayNotHasKey('hydra:title', $property);
     }
 
