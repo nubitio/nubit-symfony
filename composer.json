@@ -63,8 +63,7 @@
             "Nubit\\AdminBundle\\": "packages/admin-bundle/src/",
             "Nubit\\TenantBundle\\": "packages/tenant-bundle/src/",
             "Nubit\\WorkflowBundle\\": "packages/workflow-bundle/src/",
-            "Nubit\\SequenceBundle\\": "packages/sequence-bundle/src/",
-            "Nubit\\CommerceClient\\": "packages/commerce-client/src/"
+            "Nubit\\SequenceBundle\\": "packages/sequence-bundle/src/"
         }
     },
     "autoload-dev": {
@@ -75,7 +74,6 @@
             "Nubit\\TenantBundle\\Tests\\": "packages/tenant-bundle/tests/",
             "Nubit\\WorkflowBundle\\Tests\\": "packages/workflow-bundle/tests/",
             "Nubit\\SequenceBundle\\Tests\\": "packages/sequence-bundle/tests/",
-            "Nubit\\CommerceClient\\Tests\\": "packages/commerce-client/tests/",
             "Nubit\\Tests\\": "tests/"
         }
     },

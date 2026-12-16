@@ -16,8 +16,6 @@ paths = [
     "packages/workflow-bundle/tests",
     "packages/sequence-bundle/src",
     "packages/sequence-bundle/tests",
-    "packages/commerce-client/src",
-    "packages/commerce-client/tests",
     "tests",
 ]
 includes = ["vendor"]
