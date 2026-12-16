@@ -30,9 +30,6 @@
         <testsuite name="workflow-bundle">
             <directory>packages/workflow-bundle/tests</directory>
         </testsuite>
-        <testsuite name="commerce-client">
-            <directory>packages/commerce-client/tests</directory>
-        </testsuite>
         <!--
             Needs a real PostgreSQL server. Excluded from `composer test` so the
             unit suite stays runnable without Docker; `composer test-integration`
@@ -50,7 +47,6 @@
             <directory>packages/tenant-bundle/src</directory>
             <directory>packages/sequence-bundle/src</directory>
             <directory>packages/workflow-bundle/src</directory>
-            <directory>packages/commerce-client/src</directory>
         </include>
     </source>
 </phpunit>
