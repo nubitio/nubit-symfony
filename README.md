@@ -70,6 +70,7 @@ Fields without ORM mapping (computed columns, joins) plug in via `GridVirtualFie
 composer install
 composer test              # unit suites, no database needed
 composer test-integration  # boots real kernels against a throwaway PostgreSQL
+composer benchmark         # 2M-row grid and 500k-row export against published budgets (minutes)
 vendor/bin/mago analyze
 ```
 
@@ -82,6 +83,11 @@ covers what unit tests structurally cannot: tenant isolation in every mode,
 bundle wiring with each optional module on and off, and the SQL the Doctrine
 filters actually emit. See
 [`docs/platform/enterprise-readiness-plan.md`](docs/platform/enterprise-readiness-plan.md).
+
+`composer benchmark` measures those same paths at size. Its budgets and the last
+measured figures are in
+[`docs/platform/scale-benchmarks.md`](docs/platform/scale-benchmarks.md); it also
+runs weekly in GitHub Actions.
 
 Monorepo: packages are mirrored to read-only repos ([nubitio/platform](https://github.com/nubitio/platform), [nubitio/api-platform](https://github.com/nubitio/api-platform)) by the split workflow on every push/tag. Release = tag `vX.Y.Z` (lockstep; release notes in GitHub Releases, no changelog files).
 

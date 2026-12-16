@@ -78,8 +78,12 @@
         }
     },
     "scripts": {
-        "test": "phpunit --exclude-testsuite integration",
+        "test": "phpunit --exclude-testsuite integration,benchmark",
         "test-integration": "scripts/integration-tests.sh",
+        "benchmark": [
+            "@putenv NUBIT_TEST_SUITE=benchmark",
+            "scripts/integration-tests.sh"
+        ],
         "check": [
             "@test",
             "@stan",

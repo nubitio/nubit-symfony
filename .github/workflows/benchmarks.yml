@@ -1,0 +1,55 @@
+name: Benchmarks
+
+# Times a 2M-row grid and a 500k-row export against the budgets in
+# docs/platform/scale-benchmarks.md. Too slow for a pull request, so it runs on
+# a schedule and on demand; the figures of each run are in its job summary.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 7 * * 1'
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scale:
+    name: Scale (PHP 8.5, PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: integration
+          POSTGRES_PASSWORD: integration
+          POSTGRES_DB: integration
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U integration -d integration"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NUBIT_TEST_DATABASE_URL: 'postgresql://integration:integration@127.0.0.1:5432/integration?serverVersion=16&charset=utf8'
+      NUBIT_TEST_DATABASE_HOST: 127.0.0.1
+      NUBIT_TEST_DATABASE_USER: integration
+      NUBIT_TEST_DATABASE_PASSWORD: integration
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: gd, zip, intl, pdo_pgsql
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: PHPUnit (benchmark)
+        run: php -d memory_limit=512M vendor/bin/phpunit --testsuite benchmark

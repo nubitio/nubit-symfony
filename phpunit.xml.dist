@@ -38,6 +38,14 @@
         <testsuite name="integration">
             <directory>tests/Integration</directory>
         </testsuite>
+        <!--
+            Seeds millions of rows to time grids and exports against the budgets
+            in docs/platform/scale-benchmarks.md. Minutes, not seconds: run by
+            `composer benchmark` and on a schedule, never on a push.
+        -->
+        <testsuite name="benchmark">
+            <directory>tests/Benchmark</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
