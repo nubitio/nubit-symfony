@@ -83,6 +83,8 @@ final class DataGridFilterTest extends IntegrationTestCase
         ];
         yield 'in' => [['number', 'in', ['A-001', 'B-001']], ['A-001', 'B-001']];
         yield 'boolean equals' => [['paid', '=', true], ['A-001']];
+        yield 'boolean equals written as text' => [['paid', '=', 'true'], ['A-001']];
+        yield 'boolean false written as text' => [['paid', '=', 'false'], ['A-002', 'B-001']];
         yield 'date comparison' => [['issuedAt', '>=', '2026-02-01'], ['A-002', 'B-001']];
     }
 
