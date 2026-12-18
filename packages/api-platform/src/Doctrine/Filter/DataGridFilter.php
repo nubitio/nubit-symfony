@@ -396,6 +396,25 @@ class DataGridFilter extends AbstractFilter
         }
     }
 
+    /**
+     * A query string carries no booleans: `filter[0][2]=true` arrives as the
+     * text "true". Bound as text, MySQL casts it to 0 and `isActive = 'true'`
+     * returns the inactive rows, the opposite of what the user asked for. On a
+     * boolean column the usual spellings become a real boolean.
+     */
+    private function booleanFromQueryString(string $resourceClass, string $field, mixed $value): mixed
+    {
+        if (!is_string($value) || 'boolean' !== $this->fieldMetadata($resourceClass)?->getTypeOfField($field)) {
+            return $value;
+        }
+
+        return match (strtolower($value)) {
+            'true', '1' => true,
+            'false', '0' => false,
+            default => $value,
+        };
+    }
+
     private function normalizeRelationIdentifier(mixed $value): mixed
     {
         if (!is_string($value) || '' === $value) {
@@ -555,7 +574,7 @@ class DataGridFilter extends AbstractFilter
                 ));
             } else {
                 $operator = GridFilterHelper::dqlOperator($op);
-                $rawValue = $filterParam[2] ?? null;
+                $rawValue = $this->booleanFromQueryString($resourceClass, $field, $filterParam[2] ?? null);
                 $value = GridFilterHelper::valueForOperator($op, $this->normalizeRelationIdentifier($rawValue));
                 $uniqueParameterName = GridFilterHelper::uniqueParameterName($queryBuilder, $field);
                 // Only the LIKE-family needs reshaping; `=`, `<`, `>` and friends

@@ -313,6 +313,38 @@ final class DataGridFilterTest extends TestCase
         self::assertTrue($parameter->getValue());
     }
 
+    /**
+     * The grid sends `filter[0][2]=true` in the query string, so the value is the
+     * text "true". Bound as text, MySQL compares the column with 0.
+     */
+    #[DataProvider('booleanTextProvider')]
+    public function testABooleanWrittenAsTextIsBoundAsABoolean(string $text, bool $expected): void
+    {
+        $queryBuilder = self::queryBuilder();
+
+        self::filter(['paid' => 'boolean'])->applyGridParam($queryBuilder, 'filter', ['paid', '=', $text]);
+
+        self::assertSame($expected, $queryBuilder->getParameter('paid')?->getValue());
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function booleanTextProvider(): iterable
+    {
+        yield 'true' => ['true', true];
+        yield 'false' => ['false', false];
+        yield 'one' => ['1', true];
+        yield 'zero' => ['0', false];
+    }
+
+    public function testTextOnANonBooleanColumnStaysText(): void
+    {
+        $queryBuilder = self::queryBuilder();
+
+        self::filter(['name' => 'string'])->applyGridParam($queryBuilder, 'filter', ['name', '=', 'true']);
+
+        self::assertSame('true', $queryBuilder->getParameter('name')?->getValue());
+    }
+
     public function testSearchWithoutASearchExprIsIgnored(): void
     {
         $queryBuilder = self::queryBuilder();
