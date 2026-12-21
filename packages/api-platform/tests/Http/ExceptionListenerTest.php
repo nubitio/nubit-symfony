@@ -8,7 +8,10 @@ use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Nubit\ApiPlatform\Http\ExceptionListener;
 use Nubit\Platform\Exception\DomainErrorCode;
 use Nubit\Platform\Exception\DomainProblemException;
+use Nubit\Platform\Exception\ServiceException;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -187,5 +190,40 @@ final class ExceptionListenerTest extends TestCase
         self::assertSame('OPEN_CASH_REGISTER', $payload['action']);
         self::assertSame(1000, $payload['numericCode']);
         self::assertSame($payload['detail'], $payload['message']);
+    }
+
+    public function testAServiceExceptionAnsweredWithA4xxIsLoggedAsInfo(): void
+    {
+        self::assertSame(LogLevel::INFO, $this->logLevelFor(ServiceException::create('Stock insuficiente')));
+    }
+
+    public function testAServiceExceptionAnsweredWithA5xxIsStillLoggedAsAnError(): void
+    {
+        self::assertSame(LogLevel::ERROR, $this->logLevelFor(ServiceException::create('SUNAT no responde', 503)));
+    }
+
+    private function logLevelFor(ServiceException $exception): mixed
+    {
+        $logger = new class extends AbstractLogger {
+            /** @var list<mixed> */
+            public array $levels = [];
+
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->levels[] = $level;
+            }
+        };
+        $event = new ExceptionEvent(
+            $this->createStub(HttpKernelInterface::class),
+            Request::create('/api/sales', 'POST'),
+            HttpKernelInterface::MAIN_REQUEST,
+            $exception,
+        );
+
+        (new ExceptionListener($logger, 'prod'))($event);
+
+        self::assertCount(1, $logger->levels);
+
+        return $logger->levels[0];
     }
 }

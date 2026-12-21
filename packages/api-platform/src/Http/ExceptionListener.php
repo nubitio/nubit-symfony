@@ -11,6 +11,7 @@ use Nubit\Platform\Exception\QuotaExceededException;
 use Nubit\Platform\Exception\ServiceException;
 use Nubit\Platform\Exception\ValidationException;
 use Psr\Log\LoggerInterface;
+use Psr\Log\LogLevel;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -41,12 +42,15 @@ final readonly class ExceptionListener
             return;
         }
 
-        $this->logger->error($exception->getMessage(), [
+        $statusCode = $this->getStatusCode($exception);
+
+        // A 4xx is the request's fault (validation, a document not found at SUNAT, insufficient stock): the user
+        // reads the message, and logging it as an error buried the real failures in the error tracker.
+        $this->logger->log($statusCode >= 500 ? LogLevel::ERROR : LogLevel::INFO, $exception->getMessage(), [
             'exception' => $exception,
         ]);
 
         $isDev = 'dev' === $this->environment;
-        $statusCode = $this->getStatusCode($exception);
 
         $data = [
             'type' => '/errors/service-error',
