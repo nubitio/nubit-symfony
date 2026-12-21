@@ -20,6 +20,7 @@ use Nubit\CommerceClient\Subscription\SubscriptionApplier;
 use Nubit\CommerceClient\Webhook\SubscriptionEventHandler;
 use Nubit\CommerceClient\Webhook\WebhookReceiver;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
+use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
@@ -120,6 +121,31 @@ final class NubitCommerceClientBundle extends AbstractBundle
             ->end()
             ->end()
             ->end();
+    }
+
+    /**
+     * Applying, reconciling and handling webhook events need the product's {@see SubscriberStore}. A product that only
+     * uses the client and the webhook signature check (the ERP's own control plane) has none: those services are then
+     * dropped, so the container still compiles.
+     */
+    public function build(ContainerBuilder $container): void
+    {
+        $container->addCompilerPass(new class implements CompilerPassInterface {
+            public function process(ContainerBuilder $container): void
+            {
+                if ($container->has(SubscriberStore::class)) {
+                    return;
+                }
+                foreach ([
+                    ReconcileSubscriptionsCommand::class,
+                    Reconciler::class,
+                    SubscriptionEventHandler::class,
+                    SubscriptionApplier::class,
+                ] as $id) {
+                    $container->removeDefinition($id);
+                }
+            }
+        });
     }
 
     public function loadExtension(array $config, ContainerConfigurator $configurator, ContainerBuilder $container): void

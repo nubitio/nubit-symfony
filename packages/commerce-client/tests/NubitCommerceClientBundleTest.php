@@ -57,6 +57,19 @@ final class NubitCommerceClientBundleTest extends TestCase
         self::assertSame('inbox.extra-agent.basic', $map->addon('agents', 'basic'));
     }
 
+    public function testWithoutASubscriberStoreOnlyTheClientAndWebhookCheckAreRegistered(): void
+    {
+        $container = self::container([], false, false);
+
+        self::assertTrue($container->has(CommerceClient::class));
+        self::assertTrue($container->has(WebhookReceiver::class));
+        self::assertFalse(
+            $container->has(ReconcileSubscriptionsCommand::class),
+            'nothing to reconcile without a store',
+        );
+        self::assertFalse($container->has(SubscriptionEventHandler::class));
+    }
+
     public function testTheGuardListensToRequestsWhenEnabled(): void
     {
         $container = self::container([
@@ -74,21 +87,28 @@ final class NubitCommerceClientBundleTest extends TestCase
     // ── harness ───────────────────────────────────────────────────────────
 
     /** @param array<string, mixed> $config */
-    private static function container(array $config, bool $withResolver = false): ContainerBuilder
-    {
+    private static function container(
+        array $config,
+        bool $withResolver = false,
+        bool $withStore = true,
+    ): ContainerBuilder {
         $container = new ContainerBuilder();
         $container->setParameter('kernel.environment', 'test');
         $container->setParameter('kernel.debug', false);
         $container->setParameter('kernel.build_dir', sys_get_temp_dir());
 
-        $extension = (new NubitCommerceClientBundle())->getContainerExtension();
+        $bundle = new NubitCommerceClientBundle();
+        $bundle->build($container);
+        $extension = $bundle->getContainerExtension();
         self::assertNotNull($extension);
         $container->registerExtension($extension);
         $container->loadFromExtension($extension->getAlias(), $config);
 
         // What the framework and the product provide.
         $container->register('http_client', MockHttpClient::class);
-        $container->register(SubscriberStore::class, InMemorySubscriberStore::class);
+        if ($withStore) {
+            $container->register(SubscriberStore::class, InMemorySubscriberStore::class);
+        }
         if ($withResolver) {
             $container->register(CurrentSubscriberResolver::class, NobodyResolver::class);
         }

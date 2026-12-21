@@ -61,7 +61,12 @@ final class SubscriptionEventHandlerTest extends TestCase
         $subscriber = new FakeSubscriber(status: 'active');
         $store = new InMemorySubscriberStore($subscriber);
         $erp = new ErpStub(ErpStub::json(['status' => 'suspended', 'items' => []]));
-        $handler = new SubscriptionEventHandler($store, new SubscriptionApplier($store), client: $erp->client(), refetch: true);
+        $handler = new SubscriptionEventHandler(
+            $store,
+            new SubscriptionApplier($store),
+            client: $erp->client(),
+            refetch: true,
+        );
         $receivedAt = new \DateTimeImmutable('2026-12-12T10:05:00+00:00');
 
         // The event says active, but it is late: the ERP has suspended the subscription since.
@@ -82,7 +87,12 @@ final class SubscriptionEventHandlerTest extends TestCase
         $subscriber = new FakeSubscriber(status: 'active');
         $store = new InMemorySubscriberStore($subscriber);
         $erp = new ErpStub(ErpStub::json(['error' => ['code' => 'unavailable', 'message' => 'down']], 503));
-        $handler = new SubscriptionEventHandler($store, new SubscriptionApplier($store), client: $erp->client(), refetch: true);
+        $handler = new SubscriptionEventHandler(
+            $store,
+            new SubscriptionApplier($store),
+            client: $erp->client(),
+            refetch: true,
+        );
 
         $outcome = $handler->handle(self::event('subscription.updated', [
             'external_tenant_id' => '7',
