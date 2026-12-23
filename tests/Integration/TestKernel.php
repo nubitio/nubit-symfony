@@ -205,7 +205,7 @@ final class TestKernel extends Kernel
         // it here is what makes /api/auth/login and /api/me exist at all.
         if (in_array(NubitAdminBundle::class, $this->extraBundles, true)) {
             $routes->import(
-                dirname((new \ReflectionClass(NubitAdminBundle::class))->getFileName() ?: '', 2) . '/config/routes.php',
+                dirname(new \ReflectionClass(NubitAdminBundle::class)->getFileName() ?: '', 2) . '/config/routes.php',
             );
         }
 

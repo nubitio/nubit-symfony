@@ -41,18 +41,15 @@ final class XlsxExportWriter implements QueuedExportWriterInterface
 
     public function open(string $path, array $headers): void
     {
-        $options = new Options();
         // Inline strings, not the shared-strings table: the table is the one
         // structure in the format that grows with the data, and using it would
         // reintroduce the memory ceiling by the back door.
-        $options->SHOULD_USE_INLINE_STRINGS = true;
+        $options = new Options(SHOULD_USE_INLINE_STRINGS: true);
 
         $writer = new Writer($options);
         $writer->openToFile($path);
 
-        $bold = new Style();
-        $bold->setFontBold();
-        $writer->addRow(Row::fromValues(array_values($headers), $bold));
+        $writer->addRow(Row::fromValuesWithStyle(array_values($headers), new Style(fontBold: true)));
 
         $this->writer = $writer;
     }

@@ -1062,7 +1062,7 @@ final class NubitAdminBundle extends AbstractBundle
                     'NubitMoney' => [
                         'is_bundle' => false,
                         'type' => 'attribute',
-                        'dir' => dirname((string) (new \ReflectionClass(MoneyColumns::class))->getFileName()),
+                        'dir' => dirname((string) new \ReflectionClass(MoneyColumns::class)->getFileName()),
                         'prefix' => 'Nubit\\ApiPlatform\\Doctrine\\Money',
                         'alias' => 'NubitMoney',
                     ],

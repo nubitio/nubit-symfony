@@ -33,7 +33,7 @@ final class InAppNotificationChannelTest extends TestCase
             }));
         $entityManager->expects(static::once())->method('flush');
 
-        (new InAppNotificationChannel($entityManager))->send(new NotificationMessage(
+        new InAppNotificationChannel($entityManager)->send(new NotificationMessage(
             recipient: 'user-42',
             subject: 'Invoice confirmed',
             body: 'INV-0001 was confirmed.',

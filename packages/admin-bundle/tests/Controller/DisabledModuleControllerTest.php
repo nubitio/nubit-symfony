@@ -13,12 +13,12 @@ final class DisabledModuleControllerTest extends TestCase
     public function testInvokeIsNotFound(): void
     {
         $this->expectException(NotFoundHttpException::class);
-        (new DisabledModuleController())();
+        new DisabledModuleController()();
     }
 
     public function testNamedActionsAreNotFound(): void
     {
         $this->expectException(NotFoundHttpException::class);
-        (new DisabledModuleController())->__call('forgotPassword', []);
+        new DisabledModuleController()->__call('forgotPassword', []);
     }
 }

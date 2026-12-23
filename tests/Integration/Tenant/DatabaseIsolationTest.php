@@ -132,7 +132,7 @@ final class DatabaseIsolationTest extends IntegrationTestCase
     private function provisionTenantDatabases(): void
     {
         $metadata = $this->entityManager()->getMetadataFactory()->getAllMetadata();
-        $ddl = (new SchemaTool($this->entityManager()))->getCreateSchemaSql($metadata);
+        $ddl = new SchemaTool($this->entityManager())->getCreateSchemaSql($metadata);
 
         $base = $this->connection();
 
@@ -177,9 +177,9 @@ final class DatabaseIsolationTest extends IntegrationTestCase
 
     private function connectTo(string $database): Connection
     {
-        return \Doctrine\DBAL\DriverManager::getConnection((new \Doctrine\DBAL\Tools\DsnParser([
+        return \Doctrine\DBAL\DriverManager::getConnection(new \Doctrine\DBAL\Tools\DsnParser([
             'postgresql' => 'pdo_pgsql',
-        ]))->parse(self::databaseUrlFor($database)));
+        ])->parse(self::databaseUrlFor($database)));
     }
 
     private function dropDatabase(Connection $connection, string $database): void

@@ -82,7 +82,7 @@ final class TenantRuntimeTest extends TestCase
     public function testRunResetsResettableConnectionAfterCallback(): void
     {
         $switcher = new ResettableRecordingTenantConnectionSwitcher();
-        (new TenantRuntime($switcher, new TenantContext()))->run(
+        new TenantRuntime($switcher, new TenantContext())->run(
             new TenantDescriptor(9, 'acme'),
             static fn(): null => null,
         );

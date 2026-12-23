@@ -55,7 +55,7 @@ final class ResourceSegmentIndex
 
         /** @var class-string $class */
         foreach ($this->resourceNames->create() as $class) {
-            $short = (new \ReflectionClass($class))->getShortName();
+            $short = new \ReflectionClass($class)->getShortName();
             $dashed = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '-$0', $short));
             $snake = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '_$0', $short));
 

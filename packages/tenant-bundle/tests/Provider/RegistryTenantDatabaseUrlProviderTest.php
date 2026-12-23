@@ -92,11 +92,11 @@ final class RegistryTenantDatabaseUrlProviderTest extends TestCase
     {
         static::assertSame(
             TenantIsolationTarget::COLUMN,
-            (new TenantIsolationTarget(TenantIsolationTarget::COLUMN))->mode,
+            new TenantIsolationTarget(TenantIsolationTarget::COLUMN)->mode,
         );
         static::assertSame(
             TenantIsolationTarget::DATABASE,
-            (new TenantIsolationTarget(TenantIsolationTarget::DATABASE, 'postgresql://tenant'))->mode,
+            new TenantIsolationTarget(TenantIsolationTarget::DATABASE, 'postgresql://tenant')->mode,
         );
     }
 

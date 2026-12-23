@@ -42,10 +42,10 @@ final class PostgresSchemaTenantConnectionSwitcherTest extends TestCase
             ->method('executeStatement')
             ->with('SET search_path TO "public", "extensions"');
 
-        (new PostgresSchemaTenantConnectionSwitcher(
+        new PostgresSchemaTenantConnectionSwitcher(
             $this->registry($connection),
             baseSchemas: ['public', 'extensions'],
-        ))->resetSearchPath();
+        )->resetSearchPath();
     }
 
     public function testRejectsSwitchAndResetDuringTransaction(): void

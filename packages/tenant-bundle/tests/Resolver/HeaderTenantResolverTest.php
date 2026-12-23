@@ -21,7 +21,7 @@ final class HeaderTenantResolverTest extends TestCase
             ->willReturn(['id' => 7, 'name' => 'acme']);
         $request = Request::create('/', server: ['HTTP_X_TENANT_ID' => '  acme  ']);
 
-        $tenant = (new HeaderTenantResolver($registry))->resolve($request, null);
+        $tenant = new HeaderTenantResolver($registry)->resolve($request, null);
 
         self::assertNotNull($tenant);
         self::assertSame(7, $tenant->id);
@@ -33,6 +33,6 @@ final class HeaderTenantResolverTest extends TestCase
         $registry->method('getTenantByName')->willReturn(['id' => 'invalid']);
         $request = Request::create('/', server: ['HTTP_X_TENANT_ID' => 'acme']);
 
-        self::assertNull((new HeaderTenantResolver($registry))->resolve($request, null));
+        self::assertNull(new HeaderTenantResolver($registry)->resolve($request, null));
     }
 }

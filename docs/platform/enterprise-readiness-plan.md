@@ -62,7 +62,7 @@ regresión de aislamiento. Se verifica inyectando deliberadamente el fallo una v
 ### Estado
 
 **Completo.** 63 tests de integración sobre PostgreSQL real, más el runner local
-(`composer test-integration`) y el job de CI en la matriz PHP 8.3/8.5:
+(`composer test-integration`) y el job de CI en la matriz PHP 8.4/8.5:
 
 | Suite | Cubre |
 | --- | --- |

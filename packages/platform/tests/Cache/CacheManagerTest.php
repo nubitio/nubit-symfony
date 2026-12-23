@@ -179,11 +179,11 @@ final class CacheManagerTest extends TestCase
         $tenantB = new TenantContext();
         $tenantB->setTenant(2, 'tenant-b', null, null);
 
-        (new CacheManager($cache, $tenantA))->set('shared-key', 'value-a');
-        (new CacheManager($cache, $tenantB))->set('shared-key', 'value-b');
+        new CacheManager($cache, $tenantA)->set('shared-key', 'value-a');
+        new CacheManager($cache, $tenantB)->set('shared-key', 'value-b');
 
-        self::assertSame('value-a', (new CacheManager($cache, $tenantA))->get('shared-key'));
-        self::assertSame('value-b', (new CacheManager($cache, $tenantB))->get('shared-key'));
+        self::assertSame('value-a', new CacheManager($cache, $tenantA)->get('shared-key'));
+        self::assertSame('value-b', new CacheManager($cache, $tenantB)->get('shared-key'));
     }
 
     public function testCacheKeysUseTenantScopeSanitization(): void

@@ -38,7 +38,7 @@ final class NubitSequenceBundleTest extends TestCase
     {
         $container = self::containerWith(['enabled' => false]);
 
-        (new NubitSequenceBundle())->prependExtension(self::configurator(), $container);
+        new NubitSequenceBundle()->prependExtension(self::configurator(), $container);
 
         self::assertSame([], $container->getExtensionConfig('doctrine'));
     }
@@ -53,7 +53,7 @@ final class NubitSequenceBundleTest extends TestCase
     private static function prependedMappings(array $config): array
     {
         $container = self::containerWith($config);
-        (new NubitSequenceBundle())->prependExtension(self::configurator(), $container);
+        new NubitSequenceBundle()->prependExtension(self::configurator(), $container);
 
         $prepended = $container->getExtensionConfig('doctrine');
         self::assertCount(1, $prepended);

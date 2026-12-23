@@ -39,11 +39,11 @@ final class WebhookAnalyticsDeliveryProviderTest extends TestCase
             )
             ->willReturn($response);
 
-        (new WebhookAnalyticsDeliveryProvider(
+        new WebhookAnalyticsDeliveryProvider(
             $client,
             'https://analytics.example.test/capture',
             'runtime-secret',
-        ))->deliver(
+        )->deliver(
             new SanitizedAnalyticsEvent(
                 'invoice-paid-42',
                 'invoice.paid',

@@ -130,7 +130,7 @@ final class PermissionCatalog
     /** @param class-string $class */
     private function authorized(string $class): ?Authorized
     {
-        $attributes = (new \ReflectionClass($class))->getAttributes(Authorized::class);
+        $attributes = new \ReflectionClass($class)->getAttributes(Authorized::class);
 
         return [] === $attributes ? null : $attributes[0]->newInstance();
     }

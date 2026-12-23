@@ -98,7 +98,7 @@ final class ExportContentDispositionListenerTest extends TestCase
         $response ??= new Response();
         $event = new ResponseEvent(self::createStub(HttpKernelInterface::class), $request, $requestType, $response);
 
-        (new ExportContentDispositionListener())->onKernelResponse($event);
+        new ExportContentDispositionListener()->onKernelResponse($event);
 
         return $response;
     }

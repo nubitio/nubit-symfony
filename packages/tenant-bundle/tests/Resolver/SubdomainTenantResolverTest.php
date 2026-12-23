@@ -50,7 +50,7 @@ final class SubdomainTenantResolverTest extends TestCase
             ->with('acme.test')
             ->willReturn(['id' => '8', 'name' => 'acme']);
 
-        $tenant = (new SubdomainTenantResolver($registry))->resolve(Request::create('https://acme.test/api/me'), null);
+        $tenant = new SubdomainTenantResolver($registry)->resolve(Request::create('https://acme.test/api/me'), null);
 
         self::assertNotNull($tenant);
         self::assertSame(8, $tenant->id);

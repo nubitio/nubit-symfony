@@ -69,8 +69,15 @@ Security fixes ship in the smallest bump that carries them. See
 
 ## Supported versions
 
-PHP and Symfony ranges are declared per package. Widening a range is a minor;
-narrowing it is a major, since it can strand an application on an older line.
+PHP and Symfony ranges are declared per package. Widening a range is a minor,
+and so is raising the minimum PHP version: Composer keeps an application on an
+older PHP at the last release that supports it, so nothing breaks, but it gets
+no further updates until it upgrades PHP. Dropping a Symfony major is a major.
+
+| Release | Minimum PHP |
+| --- | --- |
+| 1.5 | 8.4 |
+| 1.0 to 1.4 | 8.3 |
 
 ## Deprecation
 

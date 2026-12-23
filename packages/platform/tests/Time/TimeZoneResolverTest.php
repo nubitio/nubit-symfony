@@ -31,17 +31,17 @@ final class TimeZoneResolverTest extends TestCase
 
     public function testTheConfiguredDefaultIsUsedWhenNobodyStatesOne(): void
     {
-        self::assertSame('Europe/Madrid', (new TimeZoneResolver('Europe/Madrid'))->resolveIdentifier());
+        self::assertSame('Europe/Madrid', new TimeZoneResolver('Europe/Madrid')->resolveIdentifier());
     }
 
     public function testUtcIsTheLastResort(): void
     {
-        self::assertSame('UTC', (new TimeZoneResolver())->resolveIdentifier());
+        self::assertSame('UTC', new TimeZoneResolver()->resolveIdentifier());
     }
 
     public function testAnObjectWithoutAPreferenceIsSimplySkipped(): void
     {
-        self::assertSame('UTC', (new TimeZoneResolver())->resolveIdentifier(new \stdClass()));
+        self::assertSame('UTC', new TimeZoneResolver()->resolveIdentifier(new \stdClass()));
     }
 
     /**
@@ -57,7 +57,7 @@ final class TimeZoneResolverTest extends TestCase
 
     public function testAnUnknownDefaultStillLeavesUtc(): void
     {
-        self::assertSame('UTC', (new TimeZoneResolver('Mars/Olympus_Mons'))->resolveIdentifier());
+        self::assertSame('UTC', new TimeZoneResolver('Mars/Olympus_Mons')->resolveIdentifier());
     }
 
     /**

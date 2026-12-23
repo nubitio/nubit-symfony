@@ -105,7 +105,7 @@ final class ScaleBenchmarkTest extends IntegrationTestCase
         parent::tearDown();
 
         if ('' !== $this->workspace && is_dir($this->workspace)) {
-            (new Filesystem())->remove($this->workspace);
+            new Filesystem()->remove($this->workspace);
         }
     }
 

@@ -29,7 +29,7 @@ final class EmbeddedLinesRegistryTest extends TestCase
         $managerRegistry = $this->createStub(ManagerRegistry::class);
         $managerRegistry->method('getManagers')->willReturn(['default' => $manager]);
 
-        $definitions = (new EmbeddedLinesRegistry($managerRegistry))->all();
+        $definitions = new EmbeddedLinesRegistry($managerRegistry)->all();
 
         self::assertCount(1, $definitions);
         $definition = $definitions[array_key_first($definitions)];
@@ -66,7 +66,7 @@ final class EmbeddedLinesRegistryTest extends TestCase
         });
 
         try {
-            $definitions = (new EmbeddedLinesRegistry($managerRegistry))->all();
+            $definitions = new EmbeddedLinesRegistry($managerRegistry)->all();
         } finally {
             restore_error_handler();
         }
