@@ -6,6 +6,7 @@ namespace Nubit\AdminBundle\Controller;
 
 use Nubit\AdminBundle\Auth\JWTAuthenticator;
 use Nubit\AdminBundle\Auth\JWTManagerInterface;
+use Nubit\AdminBundle\Auth\RefreshTokenGrace;
 use Nubit\AdminBundle\Auth\RefreshTokenStoreInterface;
 use Nubit\AdminBundle\Auth\ResponseModeResolver;
 use Nubit\AdminBundle\Auth\TokenGenerator;
@@ -13,6 +14,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 use Throwable;
@@ -36,6 +38,7 @@ final readonly class RefreshController
         private ResponseModeResolver $responseModeResolver,
         private JWTAuthenticator $authenticator,
         private LoggerInterface $logger,
+        private ?RefreshTokenGrace $grace = null,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -64,7 +67,9 @@ final readonly class RefreshController
 
         try {
             $user = $this->userProvider->loadUserByIdentifier((string) $payload['username']);
-        } catch (Throwable) {
+        } catch (AuthenticationException) {
+            // Only what the provider says about the user ends the session. A database that is down is a server error:
+            // a client that got a 401 here would sign out someone whose session is still good.
             $this->logger->warning('User not found for refresh token', [
                 'username' => $payload['username'] ?? null,
             ]);
@@ -73,7 +78,16 @@ final readonly class RefreshController
         }
 
         $tokenHash = hash('sha256', (string) $refreshToken);
-        if (!$this->refreshTokenStore->consumeByHash($tokenHash)) {
+        $replacement = null;
+        $consumed = $this->refreshTokenStore->consumeByHash($tokenHash);
+        if (!$consumed) {
+            // Already replaced, a moment ago: the answer may never have arrived. Consuming the replacement is what
+            // keeps this to one live session, and it fails if that one was refreshed, signed out or killed since.
+            $replacement = $this->grace?->replacementOf($tokenHash);
+            $consumed = null !== $replacement && $this->refreshTokenStore->consumeByHash($replacement->tokenHash);
+        }
+
+        if (!$consumed) {
             $this->logger->warning('Refresh token not active in store', [
                 'username' => $user->getUserIdentifier(),
             ]);
@@ -90,6 +104,16 @@ final readonly class RefreshController
             ]);
 
             return new JsonResponse(['message' => 'Error generating tokens'], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        $newHash = hash('sha256', $tokenPair->refreshToken);
+        $this->grace?->remember($tokenHash, $newHash, $replacement?->until);
+        if (null !== $replacement) {
+            // Two requests in flight can be answered out of order, leaving the client with the token replaced here.
+            $this->grace?->remember($replacement->tokenHash, $newHash, $replacement->until);
+            $this->logger->info('Replaced refresh token accepted again within its grace window', [
+                'username' => $user->getUserIdentifier(),
+            ]);
         }
 
         if ($this->responseModeResolver->wantsJsonTokens($request)) {

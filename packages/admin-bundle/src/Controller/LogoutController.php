@@ -7,6 +7,7 @@ namespace Nubit\AdminBundle\Controller;
 use Nubit\AdminBundle\Auth\CookieFactory;
 use Nubit\AdminBundle\Auth\CsrfTokenPolicy;
 use Nubit\AdminBundle\Auth\JWTAuthenticator;
+use Nubit\AdminBundle\Auth\RefreshTokenGrace;
 use Nubit\AdminBundle\Auth\RefreshTokenStoreInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +22,7 @@ final readonly class LogoutController
     public function __construct(
         private RefreshTokenStoreInterface $refreshTokenStore,
         private CookieFactory $cookieFactory,
+        private ?RefreshTokenGrace $grace = null,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -31,7 +33,14 @@ final readonly class LogoutController
         );
 
         if (is_string($refreshToken) && '' !== $refreshToken) {
-            $this->refreshTokenStore->revokeByHash(hash('sha256', $refreshToken));
+            $tokenHash = hash('sha256', $refreshToken);
+            $this->refreshTokenStore->revokeByHash($tokenHash);
+
+            // A client that never got its new token signs out with the old one; the session is the new one.
+            $replacement = $this->grace?->replacementOf($tokenHash);
+            if (null !== $replacement) {
+                $this->refreshTokenStore->revokeByHash($replacement->tokenHash);
+            }
         }
 
         $response = new JsonResponse(['message' => 'Logged out']);
