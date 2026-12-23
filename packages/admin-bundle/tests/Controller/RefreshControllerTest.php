@@ -148,7 +148,7 @@ final class RefreshControllerTest extends TestCase
         $old = $this->tokenGenerator->generateTokenPair($this->user)->refreshToken;
         $lost = $this->refresh($old);
 
-        (new LogoutController($this->store, new CookieFactory(), $this->grace))($this->request($old));
+        new LogoutController($this->store, new CookieFactory(), $this->grace)($this->request($old));
 
         self::assertFalse($this->isActive($lost));
         $this->assertRefused($old);
