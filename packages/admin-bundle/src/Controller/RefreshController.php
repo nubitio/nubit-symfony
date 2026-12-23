@@ -13,6 +13,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 use Throwable;
@@ -64,7 +65,9 @@ final readonly class RefreshController
 
         try {
             $user = $this->userProvider->loadUserByIdentifier((string) $payload['username']);
-        } catch (Throwable) {
+        } catch (AuthenticationException) {
+            // Only what the provider says about the user ends the session. A database that is down is a server error:
+            // a client that got a 401 here would sign out someone whose session is still good.
             $this->logger->warning('User not found for refresh token', [
                 'username' => $payload['username'] ?? null,
             ]);
