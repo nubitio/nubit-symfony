@@ -45,7 +45,7 @@ final readonly class IdentityTokenStore
             $purpose,
             $subject,
             self::hash($plain),
-            (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->add($lifetime),
+            new \DateTimeImmutable('now', new \DateTimeZone('UTC'))->add($lifetime),
         );
         $record->setRoles($roles)->setCreatedBy($createdBy);
 
@@ -121,7 +121,7 @@ final readonly class IdentityTokenStore
             ->createQueryBuilder()
             ->delete(IdentityToken::class, 't')
             ->where('t.expiresAt < :cutoff')
-            ->setParameter('cutoff', (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->sub($keepFor))
+            ->setParameter('cutoff', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))->sub($keepFor))
             ->getQuery()
             ->execute();
     }

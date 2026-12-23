@@ -28,7 +28,7 @@ final class PurgeAnalyticsOutboxCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $cutoff = (new DateTimeImmutable())->sub(new DateInterval(sprintf('P%dD', $this->retentionDays)));
+        $cutoff = new DateTimeImmutable()->sub(new DateInterval(sprintf('P%dD', $this->retentionDays)));
         /** @var int|numeric-string $removed */
         $removed = $this->entityManager
             ->createQueryBuilder()

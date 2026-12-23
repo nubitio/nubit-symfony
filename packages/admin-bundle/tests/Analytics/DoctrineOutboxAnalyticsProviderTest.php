@@ -34,6 +34,6 @@ final class DoctrineOutboxAnalyticsProviderTest extends TestCase
             ));
         $entityManager->expects(self::never())->method('flush');
 
-        (new DoctrineOutboxAnalyticsProvider($entityManager))->capture($event);
+        new DoctrineOutboxAnalyticsProvider($entityManager)->capture($event);
     }
 }

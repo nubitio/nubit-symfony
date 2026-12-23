@@ -61,7 +61,7 @@ final class XlsCellWriterTest extends TestCase
     #[DataProvider('nestedValueCases')]
     public function testNestedValuesAreFlattenedIntoALabel(mixed $value, string $expected): void
     {
-        $sheet = (new XlsExporter())
+        $sheet = new XlsExporter()
             ->makeSpreadsheet([['customer' => 'Acme', 'related' => $value]], [
                 'customer' => 'Cliente',
                 'related' => 'Relacionado',
@@ -81,7 +81,7 @@ final class XlsCellWriterTest extends TestCase
             }
         };
 
-        $sheet = (new XlsExporter())
+        $sheet = new XlsExporter()
             ->makeSpreadsheet([['customer' => 'Acme', 'related' => $value]], [
                 'customer' => 'Cliente',
                 'related' => 'Relacionado',
@@ -97,7 +97,7 @@ final class XlsCellWriterTest extends TestCase
      */
     public function testNestedValueInANumericColumnDoesNotCrash(): void
     {
-        $sheet = (new XlsExporter())
+        $sheet = new XlsExporter()
             ->makeSpreadsheet([['amount' => ['id' => 1, 'name' => 'Cuota 1']]], ['amount' => [
                 'label' => 'Importe',
                 'type' => 'number',
@@ -114,7 +114,7 @@ final class XlsCellWriterTest extends TestCase
      */
     public function testMoneyIsWrittenAsASummableNumber(): void
     {
-        $sheet = (new XlsExporter())
+        $sheet = new XlsExporter()
             ->makeSpreadsheet([['total' => [
                 'amount' => '1234.50',
                 'currency' => 'EUR',
@@ -133,7 +133,7 @@ final class XlsCellWriterTest extends TestCase
 
     public function testAMoneyObjectIsWrittenTheSameWay(): void
     {
-        $sheet = (new XlsExporter())
+        $sheet = new XlsExporter()
             ->makeSpreadsheet([['total' => Money::of('1234.50', 'EUR')]], ['total' => 'Total'])
             ->getActiveSheet();
 
@@ -144,7 +144,7 @@ final class XlsCellWriterTest extends TestCase
     /** A currency with no minor unit must not gain two decimals in the export. */
     public function testAZeroDecimalCurrencyKeepsItsFormat(): void
     {
-        $sheet = (new XlsExporter())
+        $sheet = new XlsExporter()
             ->makeSpreadsheet([['total' => ['amount' => '1999', 'currency' => 'JPY', 'scale' => 0]]], [
                 'total' => 'Total',
             ])
@@ -157,7 +157,7 @@ final class XlsCellWriterTest extends TestCase
     /** Something that merely has an "amount" key is not money and must not be numeric. */
     public function testANonMoneyArrayIsStillFlattened(): void
     {
-        $sheet = (new XlsExporter())
+        $sheet = new XlsExporter()
             ->makeSpreadsheet([['total' => ['amount' => 'quite a lot', 'currency' => 'EUR']]], ['total' => 'Total'])
             ->getActiveSheet();
 
@@ -166,7 +166,7 @@ final class XlsCellWriterTest extends TestCase
 
     public function testScalarValuesAreUnaffected(): void
     {
-        $sheet = (new XlsExporter())
+        $sheet = new XlsExporter()
             ->makeSpreadsheet([['customer' => 'Acme', 'total' => '25.00']], [
                 'customer' => 'Cliente',
                 'total' => ['label' => 'Total', 'type' => 'number'],

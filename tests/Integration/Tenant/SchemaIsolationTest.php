@@ -171,7 +171,7 @@ final class SchemaIsolationTest extends IntegrationTestCase
         $connection = $this->connection();
 
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
-        $ddl = (new SchemaTool($entityManager))->getCreateSchemaSql($metadata);
+        $ddl = new SchemaTool($entityManager)->getCreateSchemaSql($metadata);
 
         foreach ([self::SCHEMA_A => 'A only', self::SCHEMA_B => 'B only'] as $schema => $widgetName) {
             $connection->executeStatement(sprintf('DROP SCHEMA IF EXISTS %s CASCADE', $schema));

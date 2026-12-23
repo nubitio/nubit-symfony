@@ -38,7 +38,7 @@ final class ImportableRegistry
             return $this->cache[$resourceClass] = null;
         }
 
-        $attributes = (new \ReflectionClass($resourceClass))->getAttributes(Importable::class);
+        $attributes = new \ReflectionClass($resourceClass)->getAttributes(Importable::class);
 
         return $this->cache[$resourceClass] = [] === $attributes ? null : $attributes[0]->newInstance();
     }
@@ -76,7 +76,7 @@ final class ImportableRegistry
                 continue;
             }
 
-            $short = (new \ReflectionClass($class))->getShortName();
+            $short = new \ReflectionClass($class)->getShortName();
             $dashed = strtolower((string) preg_replace('/(?<!^)[A-Z]/', '-$0', $short));
 
             foreach ([strtolower($short), strtolower($short) . 's', $dashed, $dashed . 's'] as $alias) {

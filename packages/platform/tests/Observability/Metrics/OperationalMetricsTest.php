@@ -42,6 +42,6 @@ final class OperationalMetricsTest extends TestCase
                 ? $duration
                 : new NoopHistogram());
 
-        (new OperationalMetrics($meter))->recordHttp('CUSTOM', 'api_orders', 503, 0.25);
+        new OperationalMetrics($meter)->recordHttp('CUSTOM', 'api_orders', 503, 0.25);
     }
 }

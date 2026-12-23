@@ -34,6 +34,6 @@ final class TenantFeatureFlagsTest extends TestCase
         $tenantContext = new TenantContext();
         $tenantContext->setTenant(42, 'acme', 'acme.example.test', 'req-42');
 
-        self::assertTrue((new TenantFeatureFlags($provider, $tenantContext))->boolean('new-grid'));
+        self::assertTrue(new TenantFeatureFlags($provider, $tenantContext)->boolean('new-grid'));
     }
 }

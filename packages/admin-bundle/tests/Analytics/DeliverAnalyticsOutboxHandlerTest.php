@@ -24,7 +24,7 @@ final class DeliverAnalyticsOutboxHandlerTest extends TestCase
         $provider = new RecordingDeliveryProvider();
         $entityManager = $this->entityManager($entry);
 
-        (new DeliverAnalyticsOutboxHandler($entityManager, $provider))(new DeliverAnalyticsOutbox(42));
+        new DeliverAnalyticsOutboxHandler($entityManager, $provider)(new DeliverAnalyticsOutbox(42));
 
         self::assertTrue($entry->isDelivered());
         self::assertSame('invoice-paid-42', $provider->event?->id);
@@ -37,7 +37,7 @@ final class DeliverAnalyticsOutboxHandlerTest extends TestCase
         $provider = new FailingDeliveryProvider();
 
         try {
-            (new DeliverAnalyticsOutboxHandler($entityManager, $provider, 60))(new DeliverAnalyticsOutbox(42));
+            new DeliverAnalyticsOutboxHandler($entityManager, $provider, 60)(new DeliverAnalyticsOutbox(42));
             self::fail('Expected delivery exception.');
         } catch (RuntimeException $exception) {
             self::assertSame('provider secret must not be persisted', $exception->getMessage());

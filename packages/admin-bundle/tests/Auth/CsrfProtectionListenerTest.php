@@ -243,7 +243,7 @@ final class CsrfProtectionListenerTest extends TestCase
     ): RequestEvent {
         $event = new RequestEvent(self::createStub(HttpKernelInterface::class), $request, $requestType);
 
-        (new CsrfProtectionListener(new NullLogger(), enabled: $enabled, trustedOrigins: $trustedOrigins))($event);
+        new CsrfProtectionListener(new NullLogger(), enabled: $enabled, trustedOrigins: $trustedOrigins)($event);
 
         return $event;
     }

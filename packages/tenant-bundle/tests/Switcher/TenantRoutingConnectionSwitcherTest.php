@@ -85,11 +85,11 @@ final class TenantRoutingConnectionSwitcherTest extends TestCase
         $this->expectException(ServiceException::class);
         $this->expectExceptionMessage('No tenant descriptor found');
 
-        (new TenantRoutingConnectionSwitcher(
+        new TenantRoutingConnectionSwitcher(
             'schema',
             $registry,
             $this->createStub(TenantSchemaConnectionSwitcherInterface::class),
-        ))->switchConnection('missing');
+        )->switchConnection('missing');
     }
 
     private function registry(): TenantDescriptorRegistryInterface

@@ -23,10 +23,7 @@ final class TenantMiddlewareTest extends TestCase
         $context->setTenant(42, 'acme', 'acme.example.test', 'req-42');
         $context->setActor('user:99', 'http', 'invoice:create');
 
-        $result = (new TenantStampMiddleware($context))->handle(
-            new Envelope(new \stdClass()),
-            $this->passthroughStack(),
-        );
+        $result = new TenantStampMiddleware($context)->handle(new Envelope(new \stdClass()), $this->passthroughStack());
 
         $tenantStamp = $result->last(TenantStamp::class);
         $actorStamp = $result->last(ActorStamp::class);
@@ -52,7 +49,7 @@ final class TenantMiddlewareTest extends TestCase
         $existingTenantStamp = new TenantStamp(7, 'existing', 'existing.example.test', 'req-existing');
         $existingActorStamp = new ActorStamp('cli:existing', 'cli', 'existing:command');
 
-        $result = (new TenantStampMiddleware($context))->handle(
+        $result = new TenantStampMiddleware($context)->handle(
             new Envelope(new \stdClass(), [$existingTenantStamp, $existingActorStamp]),
             $this->passthroughStack(),
         );
@@ -80,7 +77,7 @@ final class TenantMiddlewareTest extends TestCase
             ];
         });
 
-        (new TenantContextMiddleware($context, $switcher))->handle(new Envelope(new \stdClass(), [
+        new TenantContextMiddleware($context, $switcher)->handle(new Envelope(new \stdClass(), [
             new TenantStamp(42, 'acme', 'acme.example.test', 'req-42'),
             new ActorStamp('user:99', 'http', 'invoice:create'),
         ]), $stack);
@@ -108,7 +105,7 @@ final class TenantMiddlewareTest extends TestCase
         $switcher = new RecordingTenantConnectionSwitcher();
 
         try {
-            (new TenantContextMiddleware($context, $switcher))->handle(new Envelope(new \stdClass(), [new TenantStamp(
+            new TenantContextMiddleware($context, $switcher)->handle(new Envelope(new \stdClass(), [new TenantStamp(
                 42,
                 'acme',
                 null,
@@ -137,7 +134,7 @@ final class TenantMiddlewareTest extends TestCase
         $switcher = new RecordingTenantConnectionSwitcher();
 
         $channelSeenByHandler = null;
-        (new TenantContextMiddleware($context, $switcher))->handle(
+        new TenantContextMiddleware($context, $switcher)->handle(
             new Envelope(new \stdClass(), [
                 new TenantStamp(42, 'acme', 'acme.example.test', 'req-42'),
                 new ActorStamp('user:99', 'http', null),
@@ -165,7 +162,7 @@ final class TenantMiddlewareTest extends TestCase
         $context->setActor('user:99', 'http', null);
         $switcher = new RecordingTenantConnectionSwitcher();
 
-        (new TenantContextMiddleware($context, $switcher))->handle(
+        new TenantContextMiddleware($context, $switcher)->handle(
             new Envelope(new \stdClass()),
             $this->passthroughStack(),
         );
@@ -182,7 +179,7 @@ final class TenantMiddlewareTest extends TestCase
         $switcher = new RecordingTenantConnectionSwitcher();
 
         $tenantSeenByHandler = null;
-        (new TenantContextMiddleware($context, $switcher))->handle(
+        new TenantContextMiddleware($context, $switcher)->handle(
             new Envelope(new \stdClass(), [new TenantStamp(7, 'globex', null, null)]),
             $this->capturingStack(static function () use ($context, &$tenantSeenByHandler): void {
                 $tenantSeenByHandler = $context->getTenantName();
@@ -201,7 +198,7 @@ final class TenantMiddlewareTest extends TestCase
         $context->setTenant(42, 'acme', null, null);
 
         try {
-            (new TenantContextMiddleware($context, new RecordingTenantConnectionSwitcher()))->handle(new Envelope(
+            new TenantContextMiddleware($context, new RecordingTenantConnectionSwitcher())->handle(new Envelope(
                 new \stdClass(),
                 [new TenantStamp(42, 'acme', null, null)],
             ), $this->throwingStack(new \RuntimeException('handler failed')));

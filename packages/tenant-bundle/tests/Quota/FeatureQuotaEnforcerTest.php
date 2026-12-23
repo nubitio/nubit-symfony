@@ -21,7 +21,7 @@ final class FeatureQuotaEnforcerTest extends TestCase
         $usage = $this->createMock(QuotaUsageProviderInterface::class);
         $usage->expects(self::never())->method('count');
 
-        (new FeatureQuotaEnforcer($checker, $usage))->enforce('team_users');
+        new FeatureQuotaEnforcer($checker, $usage)->enforce('team_users');
     }
 
     public function testSkipsWhenNoMaxConfigured(): void
@@ -33,7 +33,7 @@ final class FeatureQuotaEnforcerTest extends TestCase
         $usage = $this->createMock(QuotaUsageProviderInterface::class);
         $usage->expects(self::never())->method('count');
 
-        (new FeatureQuotaEnforcer($checker, $usage))->enforce('team_users');
+        new FeatureQuotaEnforcer($checker, $usage)->enforce('team_users');
     }
 
     public function testAllowsWhenBelowLimit(): void
@@ -45,7 +45,7 @@ final class FeatureQuotaEnforcerTest extends TestCase
         $usage = $this->createStub(QuotaUsageProviderInterface::class);
         $usage->method('count')->willReturn(2);
 
-        (new FeatureQuotaEnforcer($checker, $usage))->enforce('team_users');
+        new FeatureQuotaEnforcer($checker, $usage)->enforce('team_users');
         self::assertTrue(true);
     }
 
@@ -61,6 +61,6 @@ final class FeatureQuotaEnforcerTest extends TestCase
         $this->expectException(QuotaExceededException::class);
         $this->expectExceptionMessage('Quota exceeded for "team_users": 3/3');
 
-        (new FeatureQuotaEnforcer($checker, $usage))->enforce('team_users');
+        new FeatureQuotaEnforcer($checker, $usage)->enforce('team_users');
     }
 }

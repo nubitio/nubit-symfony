@@ -50,7 +50,7 @@ final class SchemaValidityTest extends IntegrationTestCase
 
     public function testMappingIsValid(): void
     {
-        $errors = (new SchemaValidator($this->entityManager()))->validateMapping();
+        $errors = new SchemaValidator($this->entityManager())->validateMapping();
 
         self::assertSame([], $errors, $this->describe($errors));
     }

@@ -73,7 +73,7 @@ final class NubitTenantBundleTest extends TestCase
         $container->registerExtension(self::extension('nubit_tenant'));
         $container->registerExtension(self::extension('doctrine'));
 
-        (new NubitTenantBundle())->prependExtension(self::configurator(), $container);
+        new NubitTenantBundle()->prependExtension(self::configurator(), $container);
 
         $prepended = $container->getExtensionConfig('doctrine');
         self::assertCount(1, $prepended);
@@ -90,7 +90,7 @@ final class NubitTenantBundleTest extends TestCase
     private static function prependedOrmConfig(array $config): array
     {
         $container = self::containerWith($config);
-        (new NubitTenantBundle())->prependExtension(self::configurator(), $container);
+        new NubitTenantBundle()->prependExtension(self::configurator(), $container);
 
         // The bundle may prepend more than once; the container merges them, so
         // the assertions read the combined `orm` section.

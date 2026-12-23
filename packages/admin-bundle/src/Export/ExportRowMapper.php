@@ -44,7 +44,7 @@ final class ExportRowMapper
 
         // A money field lives behind an accessor with the columns kept private
         // under another name, so it never appears in getFieldNames().
-        foreach ((new \ReflectionClass($resourceClass))->getMethods() as $method) {
+        foreach (new \ReflectionClass($resourceClass)->getMethods() as $method) {
             $type = $method->getReturnType();
             if (!$type instanceof \ReflectionNamedType || Money::class !== $type->getName()) {
                 continue;

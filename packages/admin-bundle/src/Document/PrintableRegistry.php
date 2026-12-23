@@ -27,7 +27,7 @@ final class PrintableRegistry
             return $this->cache[$class];
         }
 
-        $attributes = (new \ReflectionClass($class))->getAttributes(Printable::class);
+        $attributes = new \ReflectionClass($class)->getAttributes(Printable::class);
 
         return $this->cache[$class] = [] === $attributes ? null : $attributes[0]->newInstance();
     }

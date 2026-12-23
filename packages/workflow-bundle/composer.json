@@ -16,7 +16,7 @@
         "source": "https://github.com/nubitio/nubit-symfony"
     },
     "require": {
-        "php": ">=8.3",
+        "php": ">=8.4",
         "api-platform/core": "^4.3.12 || ^5.0.6",
         "doctrine/orm": "^3.0",
         "nubitio/api-platform": "^1.0",

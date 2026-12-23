@@ -29,7 +29,7 @@ final class SensitiveDataProcessorTest extends TestCase
             extra: ['safe' => true],
         );
 
-        $processed = (new SensitiveDataProcessor(new DataRedactor()))($record);
+        $processed = new SensitiveDataProcessor(new DataRedactor())($record);
 
         self::assertSame('[MASKED]test', $processed->context['email']);
         self::assertArrayNotHasKey('token', $processed->context);

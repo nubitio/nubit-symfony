@@ -71,7 +71,7 @@ final readonly class PostgresTenantBackupRunner implements TenantBackupRunnerInt
             }
 
             return [
-                'id' => (new \DateTimeImmutable())->getTimestamp(),
+                'id' => new \DateTimeImmutable()->getTimestamp(),
                 'filename' => $filename,
                 'storage_path' => $storagePath,
                 'size_bytes' => \strlen($contents),
@@ -100,7 +100,7 @@ final readonly class PostgresTenantBackupRunner implements TenantBackupRunnerInt
     {
         $slug = strtolower((string) preg_replace('/[^A-Za-z0-9_-]+/', '-', $tenantName));
 
-        return sprintf('%s-%s-%s.dump', $slug, $backupType, (new \DateTimeImmutable())->format('Ymd-His'));
+        return sprintf('%s-%s-%s.dump', $slug, $backupType, new \DateTimeImmutable()->format('Ymd-His'));
     }
 
     /**

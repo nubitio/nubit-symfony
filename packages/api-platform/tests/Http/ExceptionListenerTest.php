@@ -44,7 +44,7 @@ final class ExceptionListenerTest extends TestCase
             },
         );
 
-        (new ExceptionListener(new NullLogger(), 'prod'))($event);
+        new ExceptionListener(new NullLogger(), 'prod')($event);
 
         $response = $event->getResponse();
         self::assertNotNull($response);
@@ -109,7 +109,7 @@ final class ExceptionListenerTest extends TestCase
             $exception,
         );
 
-        (new ExceptionListener(new NullLogger(), 'prod'))($event);
+        new ExceptionListener(new NullLogger(), 'prod')($event);
 
         $response = $event->getResponse();
         self::assertNotNull($response);
@@ -149,7 +149,7 @@ final class ExceptionListenerTest extends TestCase
             },
         );
 
-        (new ExceptionListener(new NullLogger(), 'dev'))($event);
+        new ExceptionListener(new NullLogger(), 'dev')($event);
 
         $payload = json_decode((string) $event->getResponse()?->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($payload);
@@ -173,7 +173,7 @@ final class ExceptionListenerTest extends TestCase
             ),
         );
 
-        (new ExceptionListener(new NullLogger(), 'prod'))($event);
+        new ExceptionListener(new NullLogger(), 'prod')($event);
 
         $response = $event->getResponse();
         self::assertNotNull($response);
@@ -220,7 +220,7 @@ final class ExceptionListenerTest extends TestCase
             $exception,
         );
 
-        (new ExceptionListener($logger, 'prod'))($event);
+        new ExceptionListener($logger, 'prod')($event);
 
         self::assertCount(1, $logger->levels);
 
