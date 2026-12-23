@@ -84,6 +84,23 @@ signed out.
 - A client using an access token that was just replaced by a refresh gets a 401
   and must use the new one. Clients that refresh on 401 are unaffected.
 
+**A refresh whose answer is lost.** Refresh tokens are single use, so a client
+that loses the answer to a refresh keeps a token that no longer works, and the
+user has to sign in again. For clients on bad connections:
+
+```yaml
+nubit_admin:
+    auth:
+        refresh_token_grace: 60   # seconds; 0 (the default) turns it off
+```
+
+A token replaced less than that many seconds ago can then be exchanged again.
+Its replacement is revoked, so there is still one live session, and the window
+is not extended by retrying. It closes early when the replacement is refreshed
+in turn, signed out, killed, or revoked by a password change. The cost is that a
+stolen token also works for those seconds. It needs a `cache.app` shared by
+every server; without one a retry is refused, as when it is off.
+
 **Use a dedicated signing secret, and rotate it without signing anyone out.**
 `auth.secret` defaults to `APP_SECRET`, which Symfony also uses for other
 signatures; a leak of it would let someone forge sessions. To move to its own
@@ -691,6 +708,7 @@ nubit_admin:
         previous_secrets: []          # replaced secrets, still accepted for verification
         access_token_ttl: 3600
         refresh_token_ttl: 1209600    # 14 days
+        refresh_token_grace: 0        # seconds a just-replaced refresh token can be exchanged again
         revoke_access_tokens_with_session: true  # an access token ends with its session
         cookie_secure: true
         csrf_protection: true         # require X-CSRF-Token on cookie-authenticated mutations

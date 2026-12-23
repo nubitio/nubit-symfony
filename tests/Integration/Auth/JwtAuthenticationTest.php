@@ -31,6 +31,12 @@ final class JwtAuthenticationTest extends IntegrationTestCase
 
     protected function setUp(): void
     {
+        $this->bootApplication();
+    }
+
+    /** @param array<string, mixed> $auth Settings of nubit_admin.auth besides the usual ones. */
+    private function bootApplication(array $auth = []): void
+    {
         $this->boot(
             [NubitAdminBundle::class],
             [
@@ -41,6 +47,7 @@ final class JwtAuthenticationTest extends IntegrationTestCase
                         'access_token_ttl' => 3600,
                         'refresh_token_ttl' => 1209600,
                         'cookie_secure' => true,
+                        ...$auth,
                     ],
                 ],
             ],
@@ -166,6 +173,32 @@ final class JwtAuthenticationTest extends IntegrationTestCase
             $replayed->getStatusCode(),
             'A refresh token survived being consumed.',
         );
+    }
+
+    /** With a grace window, a client that lost the answer asks again; one that got it has closed the window. */
+    public function testAReplacedRefreshTokenIsAcceptedAgainWithinTheConfiguredWindow(): void
+    {
+        $this->bootApplication(['refresh_token_grace' => 60]);
+        $old = $this->cookieValue($this->login(), JWTAuthenticator::REFRESH_COOKIE);
+
+        $this->refreshFromAnApp($old);
+        $retried = $this->refreshFromAnApp($old);
+        self::assertSame(Response::HTTP_OK, $retried->getStatusCode(), (string) $retried->getContent());
+
+        /** @var array{token: string, refreshToken: string} $tokens */
+        $tokens = json_decode((string) $retried->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $me = $this->jsonRequest('GET', '/api/me', headers: ['Authorization' => 'Bearer ' . $tokens['token']]);
+        self::assertSame(Response::HTTP_OK, $me->getStatusCode());
+
+        self::assertSame(Response::HTTP_OK, $this->refreshFromAnApp($tokens['refreshToken'])->getStatusCode());
+        self::assertSame(Response::HTTP_UNAUTHORIZED, $this->refreshFromAnApp($old)->getStatusCode());
+    }
+
+    private function refreshFromAnApp(string $refreshToken): Response
+    {
+        return $this->jsonRequest('POST', '/api/auth/refresh', body: ['refreshToken' => $refreshToken], headers: [
+            'X-Client-Type' => 'android',
+        ]);
     }
 
     public function testLogoutRevokesTheRefreshToken(): void

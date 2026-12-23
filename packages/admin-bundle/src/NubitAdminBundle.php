@@ -12,6 +12,7 @@ use Nubit\AdminBundle\Auth\JWTAuthenticator;
 use Nubit\AdminBundle\Auth\JWTManager;
 use Nubit\AdminBundle\Auth\JWTManagerInterface;
 use Nubit\AdminBundle\Auth\LoginResponseDecoratorInterface;
+use Nubit\AdminBundle\Auth\RefreshTokenGrace;
 use Nubit\AdminBundle\Auth\RefreshTokenStoreInterface;
 use Nubit\AdminBundle\Auth\ResponseModeResolver;
 use Nubit\AdminBundle\Auth\TokenClaimsProviderInterface;
@@ -158,6 +159,14 @@ final class NubitAdminBundle extends AbstractBundle
             ->end()
             ->integerNode('refresh_token_ttl')
             ->defaultValue(1209600)
+            ->end()
+            ->integerNode('refresh_token_grace')
+            ->info(
+                'Seconds during which a refresh token that was just replaced can be exchanged once more, for clients that lost the answer. Only while its replacement is still active; that one is revoked. A stolen token works for those seconds too. Needs a cache.app shared by every server. 0 turns it off.',
+            )
+            ->defaultValue(0)
+            ->min(0)
+            ->max(300)
             ->end()
             ->booleanNode('cookie_secure')
             ->defaultTrue()
@@ -793,6 +802,7 @@ final class NubitAdminBundle extends AbstractBundle
          *     secret: string,
          *     access_token_ttl: int,
          *     refresh_token_ttl: int,
+         *     refresh_token_grace: int,
          *     previous_secrets: list<string>,
          *     revoke_access_tokens_with_session: bool,
          *     cookie_secure: bool,
@@ -821,6 +831,11 @@ final class NubitAdminBundle extends AbstractBundle
 
         $services->set(DoctrineRefreshTokenStore::class);
         $services->alias(RefreshTokenStoreInterface::class, DoctrineRefreshTokenStore::class);
+
+        $services->set(RefreshTokenGrace::class)->arg('$cache', service('cache.app'))->arg(
+            '$seconds',
+            $authConfig['refresh_token_grace'],
+        );
 
         $services->set(TokenGenerator::class)->arg('$accessTokenTtl', $authConfig['access_token_ttl'])->arg(
             '$refreshTokenTtl',

@@ -6,6 +6,7 @@ namespace Nubit\AdminBundle\Controller;
 
 use Nubit\AdminBundle\Auth\JWTAuthenticator;
 use Nubit\AdminBundle\Auth\JWTManagerInterface;
+use Nubit\AdminBundle\Auth\RefreshTokenGrace;
 use Nubit\AdminBundle\Auth\RefreshTokenStoreInterface;
 use Nubit\AdminBundle\Auth\ResponseModeResolver;
 use Nubit\AdminBundle\Auth\TokenGenerator;
@@ -37,6 +38,7 @@ final readonly class RefreshController
         private ResponseModeResolver $responseModeResolver,
         private JWTAuthenticator $authenticator,
         private LoggerInterface $logger,
+        private ?RefreshTokenGrace $grace = null,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -76,7 +78,16 @@ final readonly class RefreshController
         }
 
         $tokenHash = hash('sha256', (string) $refreshToken);
-        if (!$this->refreshTokenStore->consumeByHash($tokenHash)) {
+        $replacement = null;
+        $consumed = $this->refreshTokenStore->consumeByHash($tokenHash);
+        if (!$consumed) {
+            // Already replaced, a moment ago: the answer may never have arrived. Consuming the replacement is what
+            // keeps this to one live session, and it fails if that one was refreshed, signed out or killed since.
+            $replacement = $this->grace?->replacementOf($tokenHash);
+            $consumed = null !== $replacement && $this->refreshTokenStore->consumeByHash($replacement->tokenHash);
+        }
+
+        if (!$consumed) {
             $this->logger->warning('Refresh token not active in store', [
                 'username' => $user->getUserIdentifier(),
             ]);
@@ -93,6 +104,16 @@ final readonly class RefreshController
             ]);
 
             return new JsonResponse(['message' => 'Error generating tokens'], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+
+        $newHash = hash('sha256', $tokenPair->refreshToken);
+        $this->grace?->remember($tokenHash, $newHash, $replacement?->until);
+        if (null !== $replacement) {
+            // Two requests in flight can be answered out of order, leaving the client with the token replaced here.
+            $this->grace?->remember($replacement->tokenHash, $newHash, $replacement->until);
+            $this->logger->info('Replaced refresh token accepted again within its grace window', [
+                'username' => $user->getUserIdentifier(),
+            ]);
         }
 
         if ($this->responseModeResolver->wantsJsonTokens($request)) {
