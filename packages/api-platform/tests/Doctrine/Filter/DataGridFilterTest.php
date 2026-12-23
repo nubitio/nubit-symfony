@@ -577,7 +577,7 @@ final class DataGridFilterTest extends TestCase
         $entityManager = self::createStub(EntityManagerInterface::class);
         $entityManager->method('getExpressionBuilder')->willReturn(new Expr());
 
-        return (new QueryBuilder($entityManager))
+        return new QueryBuilder($entityManager)
             ->select('o')
             ->from('Customer', 'o');
     }

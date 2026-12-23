@@ -1,6 +1,6 @@
 #:schema https://mago.carthage.software/1.40.2/schema.json
 version = "1"
-php-version = "8.3"
+php-version = "8.4"
 
 [source]
 paths = [

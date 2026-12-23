@@ -23,7 +23,7 @@ final class DataRedactorTest extends TestCase
 
     public function testRedactsAnnotatedObjectWithoutInvokingGetters(): void
     {
-        $payload = (new DataRedactor(hmacKey: 'test-hmac-key'))->redact(
+        $payload = new DataRedactor(hmacKey: 'test-hmac-key')->redact(
             new PrivacyFixture('visible', self::CANARY_EMAIL, self::CANARY_TOKEN),
             DataSink::Log,
         );
@@ -55,21 +55,21 @@ final class DataRedactorTest extends TestCase
     {
         $value = new SensitiveValue(self::CANARY_EMAIL, DataClassification::Confidential);
 
-        self::assertNull((new DataRedactor())->redact($value, DataSink::Analytics, DataPurpose::Analytics));
+        self::assertNull(new DataRedactor()->redact($value, DataSink::Analytics, DataPurpose::Analytics));
     }
 
     public function testPurposeRestrictionFailsClosed(): void
     {
         $value = new SensitiveValue('audit-only', DataClassification::Internal, purposes: [DataPurpose::Audit]);
 
-        self::assertNull((new DataRedactor())->redact($value, DataSink::Log, DataPurpose::Operational));
-        self::assertSame('audit-only', (new DataRedactor())->redact($value, DataSink::Audit, DataPurpose::Audit));
+        self::assertNull(new DataRedactor()->redact($value, DataSink::Log, DataPurpose::Operational));
+        self::assertSame('audit-only', new DataRedactor()->redact($value, DataSink::Audit, DataPurpose::Audit));
     }
 
     public function testTokenizationRequiresAndUsesExplicitVault(): void
     {
         $value = new SensitiveValue(self::CANARY_TOKEN, DataClassification::Restricted, RedactionStrategy::Tokenize);
-        self::assertNull((new DataRedactor())->redact($value, DataSink::Audit, DataPurpose::Audit));
+        self::assertNull(new DataRedactor()->redact($value, DataSink::Audit, DataPurpose::Audit));
 
         $tokenizer = new class implements SensitiveDataTokenizerInterface {
             public function tokenize(string $value, SensitiveDataMetadata $metadata): ?string
@@ -77,7 +77,7 @@ final class DataRedactorTest extends TestCase
                 return 'vault-token-1';
             }
         };
-        $safe = (new DataRedactor(tokenizer: $tokenizer))->redact($value, DataSink::Audit, DataPurpose::Audit);
+        $safe = new DataRedactor(tokenizer: $tokenizer)->redact($value, DataSink::Audit, DataPurpose::Audit);
 
         self::assertSame('vault-token-1', $safe);
     }
@@ -87,7 +87,7 @@ final class DataRedactorTest extends TestCase
         $fixture = new CircularPrivacyFixture();
         $fixture->child = $fixture;
 
-        $payload = (new DataRedactor(maxDepth: 2))->redact($fixture, DataSink::Log);
+        $payload = new DataRedactor(maxDepth: 2)->redact($fixture, DataSink::Log);
 
         self::assertIsArray($payload);
         self::assertSame('[CIRCULAR]', $payload['child']);
@@ -95,7 +95,7 @@ final class DataRedactorTest extends TestCase
 
     public function testClassDefaultCanBeOverriddenByProperty(): void
     {
-        $payload = (new DataRedactor())->redact(new ClassifiedFixture('public-id', 'private-value'), DataSink::Log);
+        $payload = new DataRedactor()->redact(new ClassifiedFixture('public-id', 'private-value'), DataSink::Log);
 
         self::assertSame(['id' => 'public-id', 'note' => '[MASKED]alue'], $payload);
     }

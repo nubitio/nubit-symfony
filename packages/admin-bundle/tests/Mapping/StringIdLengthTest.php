@@ -37,7 +37,7 @@ final class StringIdLengthTest extends TestCase
     #[DataProvider('entities')]
     public function testTheIdIsMappedWithALength(string $entity): void
     {
-        $attributes = (new ReflectionProperty($entity, 'id'))->getAttributes(Column::class);
+        $attributes = new ReflectionProperty($entity, 'id')->getAttributes(Column::class);
         self::assertCount(1, $attributes);
 
         self::assertSame(255, $attributes[0]->newInstance()->length);

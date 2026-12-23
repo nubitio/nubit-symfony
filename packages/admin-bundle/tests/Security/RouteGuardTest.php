@@ -56,7 +56,7 @@ final class RouteGuardTest extends TestCase
             )
             ->willReturn(true);
 
-        (new RouteGuard($checker))->assert("subject['resource'] == 'product'", ['resource' => 'product', 'id' => '7']);
+        new RouteGuard($checker)->assert("subject['resource'] == 'product'", ['resource' => 'product', 'id' => '7']);
     }
 
     public function testAnAvailableExpressionLanguageLetsAConfiguredExpressionCompile(): void

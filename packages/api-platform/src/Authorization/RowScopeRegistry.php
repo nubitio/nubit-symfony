@@ -23,7 +23,7 @@ final class RowScopeRegistry
             return $this->cache[$resourceClass] = null;
         }
 
-        $attributes = (new \ReflectionClass($resourceClass))->getAttributes(RowScoped::class);
+        $attributes = new \ReflectionClass($resourceClass)->getAttributes(RowScoped::class);
 
         return $this->cache[$resourceClass] = [] === $attributes ? null : $attributes[0]->newInstance();
     }

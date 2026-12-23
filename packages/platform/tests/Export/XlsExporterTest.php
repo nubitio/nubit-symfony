@@ -25,7 +25,7 @@ final class XlsExporterTest extends TestCase
 {
     public function testWritesNumericReportColumnsAsNumbersAndAddsTotals(): void
     {
-        $spreadsheet = (new XlsExporter())->makeSpreadsheet([
+        $spreadsheet = new XlsExporter()->makeSpreadsheet([
             [
                 'document' => 'F001-1',
                 'customer_name' => 'Cliente A',
@@ -70,7 +70,7 @@ final class XlsExporterTest extends TestCase
 
     public function testKeepsIdentityLikeNumbersAsText(): void
     {
-        $spreadsheet = (new XlsExporter())->makeSpreadsheet([
+        $spreadsheet = new XlsExporter()->makeSpreadsheet([
             [
                 'customer_ruc' => '20123456789',
                 'number' => '00000123',
@@ -93,7 +93,7 @@ final class XlsExporterTest extends TestCase
 
     public function testNumericStringsStayAsTextWithoutExplicitColumnType(): void
     {
-        $spreadsheet = (new XlsExporter())->makeSpreadsheet([
+        $spreadsheet = new XlsExporter()->makeSpreadsheet([
             [
                 'external_id' => '00000123',
                 'amount' => '118.00',
@@ -122,7 +122,7 @@ final class XlsExporterTest extends TestCase
             $headers[$field] = 'Field ' . $i;
         }
 
-        $spreadsheet = (new XlsExporter())->makeSpreadsheet([$row], $headers);
+        $spreadsheet = new XlsExporter()->makeSpreadsheet([$row], $headers);
 
         static::assertSame('Field 28', $spreadsheet->getActiveSheet()->getCell('AB1')->getValue());
         static::assertSame('v28', $spreadsheet->getActiveSheet()->getCell('AB2')->getValue());
@@ -132,7 +132,7 @@ final class XlsExporterTest extends TestCase
     {
         $date = new \DateTimeImmutable('2026-07-04 13:45:00');
 
-        $spreadsheet = (new XlsExporter())->makeSpreadsheet([
+        $spreadsheet = new XlsExporter()->makeSpreadsheet([
             [
                 'created_at' => $date,
             ],
@@ -185,7 +185,7 @@ final class XlsExporterTest extends TestCase
                 ],
             );
 
-        $spreadsheet = (new XlsExporter())->makeWorkbook($builder);
+        $spreadsheet = new XlsExporter()->makeWorkbook($builder);
         $sales = $spreadsheet->getSheet(0);
         $summary = $spreadsheet->getSheet(1);
 
@@ -211,7 +211,7 @@ final class XlsExporterTest extends TestCase
             yield ['name' => 'B', 'amount' => '20.00'];
         })();
 
-        $spreadsheet = (new XlsExporter())->makeSpreadsheetFromIterable(
+        $spreadsheet = new XlsExporter()->makeSpreadsheetFromIterable(
             rows: $rows,
             headers: [
                 'name' => 'Name',

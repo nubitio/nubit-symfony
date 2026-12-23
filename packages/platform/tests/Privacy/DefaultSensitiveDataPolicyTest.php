@@ -21,7 +21,7 @@ final class DefaultSensitiveDataPolicyTest extends TestCase
         DataSink $sink,
         RedactionStrategy $expected,
     ): void {
-        $actual = (new DefaultSensitiveDataPolicy())->strategy(
+        $actual = new DefaultSensitiveDataPolicy()->strategy(
             new SensitiveDataMetadata($classification),
             $sink,
             DataPurpose::Operational,
@@ -43,7 +43,7 @@ final class DefaultSensitiveDataPolicyTest extends TestCase
 
     public function testRestrictedExplicitAllowStillFailsClosed(): void
     {
-        $actual = (new DefaultSensitiveDataPolicy())->strategy(
+        $actual = new DefaultSensitiveDataPolicy()->strategy(
             new SensitiveDataMetadata(DataClassification::Restricted, RedactionStrategy::Allow),
             DataSink::Log,
             DataPurpose::Operational,

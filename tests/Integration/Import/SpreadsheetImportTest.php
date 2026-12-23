@@ -30,7 +30,7 @@ final class SpreadsheetImportTest extends IntegrationTestCase
     protected function setUp(): void
     {
         $this->workspace = sys_get_temp_dir() . '/nubit-import-test-' . bin2hex(random_bytes(4));
-        (new Filesystem())->mkdir($this->workspace);
+        new Filesystem()->mkdir($this->workspace);
 
         $this->boot(
             [NubitAdminBundle::class],
@@ -52,7 +52,7 @@ final class SpreadsheetImportTest extends IntegrationTestCase
         parent::tearDown();
 
         if ('' !== $this->workspace && is_dir($this->workspace)) {
-            (new Filesystem())->remove($this->workspace);
+            new Filesystem()->remove($this->workspace);
         }
     }
 

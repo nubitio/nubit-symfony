@@ -33,7 +33,7 @@ final readonly class ImportFileStorage
 
         $name = sprintf(
             '%s-%s.%s',
-            (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Ymd-His'),
+            new \DateTimeImmutable('now', new \DateTimeZone('UTC'))->format('Ymd-His'),
             bin2hex(random_bytes(8)),
             // The client's extension, never its filename: a name from an upload
             // is attacker-controlled and has no business becoming a path.

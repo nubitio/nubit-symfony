@@ -121,9 +121,9 @@ final class WorkflowRegistry
             // Fall through to table-name heuristic.
         }
 
-        $short = (new \ReflectionClass($entityClass))->getShortName();
+        $short = new \ReflectionClass($entityClass)->getShortName();
 
-        return $this->apiRoutePrefix . '/' . (new UnicodeString($short))->snake()->toString() . 's';
+        return $this->apiRoutePrefix . '/' . new UnicodeString($short)->snake()->toString() . 's';
     }
 
     private function routeKey(string $routePrefix): string

@@ -139,7 +139,7 @@ final readonly class ExportableResourceMetadataFactory implements ResourceMetada
             return null;
         }
 
-        $attributes = (new ReflectionClass($resourceClass))->getAttributes(Exportable::class);
+        $attributes = new ReflectionClass($resourceClass)->getAttributes(Exportable::class);
 
         return $attributes === [] ? null : $attributes[0]->newInstance();
     }

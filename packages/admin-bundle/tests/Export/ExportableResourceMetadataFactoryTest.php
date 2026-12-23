@@ -91,7 +91,7 @@ final class ExportableResourceMetadataFactoryTest extends TestCase
     {
         $metadata = new ResourceMetadataCollection(PlainThing::class, [
             new ApiResource(operations: [
-                'thing_get_collection' => (new GetCollection())->withOutputFormats([
+                'thing_get_collection' => new GetCollection()->withOutputFormats([
                     'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
                     'json' => ['application/json'],
                 ]),
@@ -144,7 +144,7 @@ final class ExportableResourceMetadataFactoryTest extends TestCase
             }
         };
 
-        (new ExportableResourceMetadataFactory($decorated, self::FORMATS))->create(PlainThing::class);
+        new ExportableResourceMetadataFactory($decorated, self::FORMATS)->create(PlainThing::class);
 
         self::assertSame(PlainThing::class, $seen);
     }

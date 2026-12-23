@@ -107,7 +107,7 @@ final readonly class PermissionSecurityMetadataFactory implements ResourceMetada
             return null;
         }
 
-        $attributes = (new \ReflectionClass($resourceClass))->getAttributes(Authorized::class);
+        $attributes = new \ReflectionClass($resourceClass)->getAttributes(Authorized::class);
 
         return [] === $attributes ? null : $attributes[0]->newInstance();
     }

@@ -82,7 +82,7 @@ final class XlsxExportTest extends IntegrationTestCase
         parent::tearDown();
 
         if ('' !== $this->workspace && is_dir($this->workspace)) {
-            (new Filesystem())->remove($this->workspace);
+            new Filesystem()->remove($this->workspace);
         }
     }
 
@@ -186,7 +186,7 @@ final class XlsxExportTest extends IntegrationTestCase
         $rows = [];
         foreach ($reader->getSheetIterator() as $sheet) {
             foreach ($sheet->getRowIterator() as $row) {
-                $rows[] = array_map(strval(...), $row->toArray());
+                $rows[] = array_values(array_map(strval(...), $row->toArray()));
             }
             break;
         }

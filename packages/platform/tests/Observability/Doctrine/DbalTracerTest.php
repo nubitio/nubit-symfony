@@ -26,12 +26,12 @@ final class DbalTracerTest extends TestCase
         $context = new TenantContext();
         $context->setTenant(42, 'customer@example.com', 'secret.example.test', 'req-42');
 
-        $result = (new DbalTracer(
+        $result = new DbalTracer(
             $tracer,
             $context,
             new TraceAttributeSanitizer(new DataRedactor()),
             new OperationalMetrics(new NoopMeter()),
-        ))->trace('query', static fn(): string => 'result');
+        )->trace('query', static fn(): string => 'result');
 
         self::assertSame('result', $result);
         self::assertSame('doctrine_dbal', $captured['db.system.name']);

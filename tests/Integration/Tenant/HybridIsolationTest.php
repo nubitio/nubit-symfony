@@ -130,15 +130,15 @@ final class HybridIsolationTest extends IntegrationTestCase
     private function provisionTenantDatabase(): void
     {
         $metadata = $this->entityManager()->getMetadataFactory()->getAllMetadata();
-        $ddl = (new SchemaTool($this->entityManager()))->getCreateSchemaSql($metadata);
+        $ddl = new SchemaTool($this->entityManager())->getCreateSchemaSql($metadata);
 
         $base = $this->connection();
         $this->dropDatabase($base, self::DATABASE_B);
         $base->executeStatement(sprintf('CREATE DATABASE %s', self::DATABASE_B));
 
-        $tenantConnection = \Doctrine\DBAL\DriverManager::getConnection((new \Doctrine\DBAL\Tools\DsnParser([
+        $tenantConnection = \Doctrine\DBAL\DriverManager::getConnection(new \Doctrine\DBAL\Tools\DsnParser([
             'postgresql' => 'pdo_pgsql',
-        ]))->parse(self::databaseUrlFor(self::DATABASE_B)));
+        ])->parse(self::databaseUrlFor(self::DATABASE_B)));
 
         foreach ($ddl as $statement) {
             $tenantConnection->executeStatement($statement);

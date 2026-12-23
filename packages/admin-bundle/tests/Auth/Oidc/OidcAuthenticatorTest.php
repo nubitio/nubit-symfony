@@ -106,7 +106,7 @@ final class OidcAuthenticatorTest extends TestCase
                 'code' => 'an-authorization-code',
             ],
             [
-                OidcRedirectController::FLOW_COOKIE => (new OidcFlowStateCodec(self::SECRET))->encode($flowState),
+                OidcRedirectController::FLOW_COOKIE => new OidcFlowStateCodec(self::SECRET)->encode($flowState),
             ],
         );
         $request->attributes->set('_route', OidcAuthenticator::CALLBACK_ROUTE);

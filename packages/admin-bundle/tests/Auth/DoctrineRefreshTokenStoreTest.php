@@ -47,7 +47,7 @@ final class DoctrineRefreshTokenStoreTest extends TestCase
             });
         $em->expects(static::once())->method('flush');
 
-        (new DoctrineRefreshTokenStore($em, $stack))->save(
+        new DoctrineRefreshTokenStore($em, $stack)->save(
             'jti',
             str_repeat('a', times: 64),
             'ana@example.com',

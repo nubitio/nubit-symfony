@@ -25,7 +25,7 @@ final class TenantLogProcessorTest extends TestCase
             context: ['existing' => 'value'],
         );
 
-        $processed = (new TenantLogProcessor($context))($record);
+        $processed = new TenantLogProcessor($context)($record);
 
         self::assertSame('value', $processed->context['existing']);
         self::assertSame(42, $processed->context['tenant_id']);
@@ -36,7 +36,7 @@ final class TenantLogProcessorTest extends TestCase
 
     public function testProcessorDocumentsNullTenantContextInRecord(): void
     {
-        $processed = (new TenantLogProcessor(new TenantContext()))(new LogRecord(
+        $processed = new TenantLogProcessor(new TenantContext())(new LogRecord(
             datetime: new \DateTimeImmutable('2026-04-25 12:00:00'),
             channel: 'test',
             level: Level::Warning,

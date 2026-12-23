@@ -27,7 +27,7 @@ final class MediaNormalizerTest extends TestCase
 
     public function testNormalizeEmitsTheResolvedUrlAsPath(): void
     {
-        $media = (new Media())
+        $media = new Media()
             ->setPath('logo-abc123.png')
             ->setOriginalName('logo.png')
             ->setMimeType('image/png')
@@ -43,7 +43,7 @@ final class MediaNormalizerTest extends TestCase
 
     public function testNormalizeBuildsTheIriFromTheFixedUriTemplate(): void
     {
-        $media = (new Media())->setPath('x.png');
+        $media = new Media()->setPath('x.png');
         \Closure::bind(
             function (Media $m): void {
                 $m->id = 'uuid-1';

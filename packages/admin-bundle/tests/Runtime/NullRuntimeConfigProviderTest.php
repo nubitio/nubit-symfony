@@ -11,6 +11,6 @@ final class NullRuntimeConfigProviderTest extends TestCase
 {
     public function testReturnsEmptyArray(): void
     {
-        self::assertSame([], (new NullRuntimeConfigProvider())->getConfig());
+        self::assertSame([], new NullRuntimeConfigProvider()->getConfig());
     }
 }

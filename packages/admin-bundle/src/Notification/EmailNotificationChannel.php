@@ -25,7 +25,7 @@ final readonly class EmailNotificationChannel implements NotificationChannelInte
 
     public function send(NotificationMessage $message): void
     {
-        $email = (new Email())
+        $email = new Email()
             ->from($this->fromAddress)
             ->to($message->recipient)
             ->subject($message->subject)
