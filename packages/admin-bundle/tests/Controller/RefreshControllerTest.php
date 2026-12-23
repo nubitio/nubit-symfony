@@ -182,9 +182,9 @@ final class RefreshControllerTest extends TestCase
     private function controller(?Throwable $failure = null): RefreshController
     {
         $userProvider = $this->createStub(UserProviderInterface::class);
-        $userProvider
-            ->method('loadUserByIdentifier')
-            ->willReturnCallback(fn(): UserInterface => null === $failure ? $this->user : throw $failure);
+        $userProvider->method('loadUserByIdentifier')->willReturnCallback(fn(): UserInterface => null === $failure
+            ? $this->user
+            : throw $failure);
         $responseMode = new ResponseModeResolver();
         $logger = new NullLogger();
 

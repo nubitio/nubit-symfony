@@ -196,9 +196,14 @@ final class JwtAuthenticationTest extends IntegrationTestCase
 
     private function refreshFromAnApp(string $refreshToken): Response
     {
-        return $this->jsonRequest('POST', '/api/auth/refresh', body: ['refreshToken' => $refreshToken], headers: [
-            'X-Client-Type' => 'android',
-        ]);
+        return $this->jsonRequest(
+            'POST',
+            '/api/auth/refresh',
+            body: ['refreshToken' => $refreshToken],
+            headers: [
+                'X-Client-Type' => 'android',
+            ],
+        );
     }
 
     public function testLogoutRevokesTheRefreshToken(): void
