@@ -153,14 +153,20 @@ abstract class IntegrationTestCase extends TestCase
         return $container;
     }
 
-    /** Rebuilds the schema from mapping metadata — every test starts from bare tables. */
+    /**
+     * Rebuilds the schema from mapping metadata — every test starts from bare tables.
+     *
+     * Everything in the database goes first, not only what this kernel maps: a test that boots more modules than
+     * the next one would otherwise leave its tables behind, and the next one would find a database that is not
+     * the one its mapping describes.
+     */
     protected function resetSchema(): void
     {
         $entityManager = $this->entityManager();
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
 
         $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
+        $schemaTool->dropDatabase();
         $schemaTool->createSchema($metadata);
     }
 

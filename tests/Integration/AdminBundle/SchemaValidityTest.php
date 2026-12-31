@@ -67,7 +67,9 @@ final class SchemaValidityTest extends IntegrationTestCase
         $metadata = $entityManager->getMetadataFactory()->getAllMetadata();
 
         $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
+        // The whole database, not only what is mapped here: what another test left behind is not a difference
+        // between this mapping and its own DDL.
+        $schemaTool->dropDatabase();
         $schemaTool->createSchema($metadata);
 
         $pending = $schemaTool->getUpdateSchemaSql($metadata);

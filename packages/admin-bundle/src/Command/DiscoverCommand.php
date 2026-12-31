@@ -13,8 +13,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Lists every resource, route, and attribute-driven feature the Nubit stack
@@ -30,8 +28,13 @@ final class DiscoverCommand extends Command
         private readonly ResourceNameCollectionFactoryInterface $resourceNames,
         private readonly ResourceMetadataCollectionFactoryInterface $resourceMetadata,
         private readonly EmbeddedLinesRegistry $embeddedLines,
-        #[Autowire(service: 'service_container')]
-        private readonly ContainerInterface $container,
+        /**
+         * The registries of the sequence and workflow bundles, when the application has them. They are handed in
+         * by the container: asking it for them by name found nothing, a private service is not there to be asked
+         * for, and the command reported both bundles as not installed in every application.
+         */
+        private readonly ?object $sequences = null,
+        private readonly ?object $workflows = null,
     ) {
         parent::__construct();
     }
@@ -110,20 +113,10 @@ final class DiscoverCommand extends Command
 
     private function renderSequences(SymfonyStyle $io): void
     {
-        if (
-            !\class_exists('Nubit\SequenceBundle\Sequence\SequenceRegistry')
-            || !$this->container->has('Nubit\SequenceBundle\Sequence\SequenceRegistry')
-        ) {
-            $io->section('Sequences');
-            $io->text('Sequence bundle not installed.');
-
-            return;
-        }
-
-        $registry = $this->container->get('Nubit\SequenceBundle\Sequence\SequenceRegistry');
+        $registry = $this->sequences;
         if (!$registry instanceof \Nubit\SequenceBundle\Sequence\SequenceRegistry) {
             $io->section('Sequences');
-            $io->text('Sequence registry is unavailable.');
+            $io->text('Sequence bundle not installed.');
 
             return;
         }
@@ -154,20 +147,10 @@ final class DiscoverCommand extends Command
 
     private function renderWorkflows(SymfonyStyle $io): void
     {
-        if (
-            !\class_exists('Nubit\WorkflowBundle\Workflow\WorkflowRegistry')
-            || !$this->container->has('Nubit\WorkflowBundle\Workflow\WorkflowRegistry')
-        ) {
-            $io->section('Workflows');
-            $io->text('Workflow bundle not installed.');
-
-            return;
-        }
-
-        $registry = $this->container->get('Nubit\WorkflowBundle\Workflow\WorkflowRegistry');
+        $registry = $this->workflows;
         if (!$registry instanceof \Nubit\WorkflowBundle\Workflow\WorkflowRegistry) {
             $io->section('Workflows');
-            $io->text('Workflow registry is unavailable.');
+            $io->text('Workflow bundle not installed.');
 
             return;
         }

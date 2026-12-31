@@ -49,6 +49,22 @@ final class UnguardedOperationScannerTest extends TestCase
         static::assertCount(1, $findings);
     }
 
+    /**
+     * API Platform's own resources cannot be given a `security:`. With permissions on, where a read counts too,
+     * they were findings nobody could fix.
+     */
+    public function testLeavesOutTheResourcesOfTheFrameworkItself(): void
+    {
+        $findings = new UnguardedOperationScanner(requirePermissionOnReads: true)->scan([
+            ['resourceClass' => 'ApiPlatform\\State\\ApiResource\\Error', 'operation' => new Get()],
+            ['resourceClass' => 'ApiPlatform\\Validator\\Exception\\ValidationException', 'operation' => new Get()],
+            ['resourceClass' => 'App\\Entity\\Invoice', 'operation' => new Get()],
+        ]);
+
+        static::assertCount(1, $findings);
+        static::assertSame('Invoice', $findings[0]->resourceShortName);
+    }
+
     public function testIgnoresReadOperationsRegardlessOfSecurity(): void
     {
         $findings = new UnguardedOperationScanner()->scan([
