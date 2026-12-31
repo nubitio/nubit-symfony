@@ -79,7 +79,17 @@ final class ColumnMapper
                 throw new Exception\ImportException(sprintf('Field "%s" is not importable on this resource.', $field));
             }
 
-            $index = is_int($column) ? $column : (int) $column;
+            // A column is a position. Anything else became column 0 under the cast, and the field was read from
+            // the first column without a word.
+            if (!is_int($column) && !ctype_digit($column)) {
+                throw new Exception\ImportException(sprintf(
+                    'Field "%s" is mapped to "%s", which is not a column position.',
+                    $field,
+                    $column,
+                ));
+            }
+
+            $index = (int) $column;
             if (!array_key_exists($index, $headers)) {
                 throw new Exception\ImportException(sprintf('Column %d does not exist in the uploaded file.', $index));
             }

@@ -83,6 +83,18 @@ final readonly class ChangePasswordController
 
         $this->userProvider->upgradePassword($user, $this->passwordHasher->hashPassword($user, $newPassword));
 
+        // Doctrine's entity provider is a PasswordUpgraderInterface whatever the application wrote, and does
+        // nothing unless the user's repository is one too. Without this check the answer was "updated" and the
+        // old password went on working.
+        if (!$this->passwordHasher->isPasswordValid($user, $newPassword)) {
+            $this->logger->error(
+                'Cannot change password: the user provider accepted the new hash and did not store it. '
+                . 'The repository of the user class must implement PasswordUpgraderInterface.',
+            );
+
+            return $this->error('change_password.unavailable', Response::HTTP_NOT_IMPLEMENTED);
+        }
+
         // Kill every other session's ability to refresh, then re-issue tokens
         // for the current one.
         $this->refreshTokenStore->revokeAllForUser($user->getUserIdentifier());
