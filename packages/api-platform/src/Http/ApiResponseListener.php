@@ -46,7 +46,7 @@ final readonly class ApiResponseListener
             ]);
 
             $resourceClass = $request->attributes->get('_api_resource_class');
-            if (\is_string($resourceClass)) {
+            if (\is_string($resourceClass) && \class_exists($resourceClass)) {
                 $summary = $this->gridSummaryCalculator->compute($resourceClass, $request);
                 if ($summary !== []) {
                     $response->headers->set('X-Grid-Summary', (string) json_encode($summary, \JSON_THROW_ON_ERROR));

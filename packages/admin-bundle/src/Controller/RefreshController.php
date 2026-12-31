@@ -53,6 +53,10 @@ final readonly class RefreshController
         }
 
         try {
+            if (!is_string($refreshToken)) {
+                throw new \UnexpectedValueException('The refresh token is not a text.');
+            }
+
             $payload = $this->jwtManager->decode($refreshToken);
         } catch (Throwable $e) {
             $this->logger->warning('Invalid refresh token', ['exception' => $e->getMessage()]);
@@ -132,7 +136,7 @@ final readonly class RefreshController
             return new JsonResponse(['message' => 'Invalid refresh token'], Response::HTTP_UNAUTHORIZED);
         }
 
-        if (isset($payload['exp']) && $payload['exp'] < time()) {
+        if (isset($payload['exp']) && is_numeric($payload['exp']) && $payload['exp'] < time()) {
             return new JsonResponse(['message' => 'Expired refresh token'], Response::HTTP_UNAUTHORIZED);
         }
 

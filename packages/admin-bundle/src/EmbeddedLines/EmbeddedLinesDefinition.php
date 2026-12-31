@@ -11,6 +11,7 @@ final readonly class EmbeddedLinesDefinition
 {
     public function __construct(
         public string $key,
+        /** @var class-string */
         public string $entityClass,
         public string $routePath,
         public string $routeName,
@@ -18,6 +19,7 @@ final readonly class EmbeddedLinesDefinition
         public string $parentQueryParam,
         /** @var list<string> */
         public array $normalizationGroups,
+        /** @var string the class of the parent, or '' when the line names none */
         public string $parentEntityClass,
         public string $collectionProperty,
     ) {}

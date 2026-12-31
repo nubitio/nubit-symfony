@@ -13,6 +13,8 @@ use Doctrine\Persistence\Mapping\ClassMetadata;
 use Nubit\ApiPlatform\Doctrine\GridScaleRegistry;
 use Nubit\ApiPlatform\Exception\GridQueryTooComplexException;
 use Nubit\ApiPlatform\Exception\SortNotSupportedException;
+use Nubit\Platform\Exception\ServiceException;
+use Nubit\Platform\Internal\Text;
 use Override;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -161,7 +163,7 @@ class DataGridFilter extends AbstractFilter
         QueryBuilder $queryBuilder,
         string $resourceClass,
         string $field,
-        mixed $value,
+        string $value,
     ): string {
         $dqlExpr = $this->textComparableExpression(
             $this->resolveFieldExpression($queryBuilder, $resourceClass, $field),
@@ -226,13 +228,16 @@ class DataGridFilter extends AbstractFilter
      */
     private const int MAX_SEARCH_VALUE_LENGTH = 200;
 
-    private static function boundSearchValue(mixed $value): mixed
+    private static function boundSearchValue(mixed $value): string
     {
-        if (!is_string($value) || mb_strlen($value) <= self::MAX_SEARCH_VALUE_LENGTH) {
-            return $value;
+        $text = Text::ofOrNull($value);
+        if (null === $text) {
+            throw new ServiceException('The search of a grid takes one text, not a list.');
         }
 
-        return mb_substr($value, 0, self::MAX_SEARCH_VALUE_LENGTH);
+        return mb_strlen($text) <= self::MAX_SEARCH_VALUE_LENGTH
+            ? $text
+            : mb_substr($text, 0, self::MAX_SEARCH_VALUE_LENGTH);
     }
 
     /** @return ClassMetadata<object>|null */
@@ -434,7 +439,7 @@ class DataGridFilter extends AbstractFilter
      * of leaves. The operator position is what distinguishes the two, so a list
      * of JSON-encoded leaves is never mistaken for a leaf.
      *
-     * @param array<int, mixed> $candidate
+     * @param array<array-key, mixed> $candidate
      */
     private static function isFilterLeaf(array $candidate): bool
     {
@@ -480,8 +485,8 @@ class DataGridFilter extends AbstractFilter
     }
 
     /**
-     * @param array<int, mixed> $filter
-     * @param int               $criteria criteria applied so far in this request, across every nested group
+     * @param array<array-key, mixed> $filter
+     * @param int                     $criteria criteria applied so far in this request, across every nested group
      */
     private function applyFilter(
         QueryBuilder $queryBuilder,

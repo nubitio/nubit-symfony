@@ -64,7 +64,7 @@ jobs:
       - name: Mago format check
         run: vendor/bin/mago fmt --dry-run
 
-      - name: Static analysis (no new issues)
+      - name: Static analysis
         run: composer stan
 
       - name: PHPUnit (unit)

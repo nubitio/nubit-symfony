@@ -62,7 +62,7 @@ final readonly class WorkflowTransitionController
         foreach ($this->resourceMetadataFactory->create($entityClass) as $operation) {
             $context = $operation->getNormalizationContext();
             if (isset($context['groups']) && \is_array($context['groups'])) {
-                return array_values($context['groups']);
+                return array_values(array_filter($context['groups'], is_string(...)));
             }
         }
 

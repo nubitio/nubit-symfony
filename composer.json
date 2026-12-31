@@ -89,7 +89,7 @@
             "@stan",
             "@cs"
         ],
-        "stan": "mago analyze --baseline mago-analysis-baseline.toml",
+        "stan": "mago analyze",
         "cs": "mago lint && mago fmt --dry-run",
         "cs-fix": "mago lint --fix && mago fmt"
     },

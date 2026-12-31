@@ -76,8 +76,9 @@ ratify or replace them.
 
 ## Known gaps this matrix surfaces (tracked separately)
 
-- #33 — the duplicated row-scope loader, splitting `NubitAdminBundle` into
-  per-module loaders, and the static-analysis baseline.
+- #33 — the duplicated row-scope loader and splitting `NubitAdminBundle` into
+  per-module loaders. (The static-analysis baseline it also lists is gone: the
+  analyzer runs with none.)
 - `tenant-bundle` and `workflow-bundle` each run in one product now, but not in
   `nubit-skeleton`. They stay "Pilot" under the definitions above until the
   reference application exercises them, or the definition is changed to count a

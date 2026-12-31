@@ -12,6 +12,7 @@ use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Nubit\ApiPlatform\Doctrine\Filter\DataGridFilter;
 use Nubit\ApiPlatform\Exception\GridQueryTooComplexException;
+use Nubit\Platform\Exception\ServiceException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -345,6 +346,46 @@ final class DataGridFilterTest extends TestCase
         self::assertSame('true', $queryBuilder->getParameter('name')?->getValue());
     }
 
+    /**
+     * A criterion compares a field with one value. A list there used to reach
+     * the typed return of the operator helper and end as a TypeError: a 500 any
+     * client could trigger. It is client input, so it is refused as such; it is
+     * not dropped, because a filter with one criterion less shows rows the user
+     * asked to leave out.
+     */
+    public function testAListWhereOneValueGoesIsRefused(): void
+    {
+        $this->expectException(ServiceException::class);
+        $this->expectExceptionMessage('compares with one value');
+
+        self::filter(['name' => 'string'])->applyGridParam(self::queryBuilder(), 'filter', [['name', '=', ['a', 'b']]]);
+    }
+
+    public function testInStillTakesAList(): void
+    {
+        $queryBuilder = self::queryBuilder();
+
+        self::filter(['name' => 'string'])->applyGridParam($queryBuilder, 'filter', [['name', 'in', ['a', 'b']]]);
+
+        self::assertSame(['a', 'b'], $queryBuilder->getParameter('name')?->getValue());
+    }
+
+    /** `searchValue[]=a` arrives as a list; it used to be searched as the text "Array", with a PHP warning. */
+    public function testASearchValueThatIsAListIsRefused(): void
+    {
+        $this->expectException(ServiceException::class);
+        $this->expectExceptionMessage('takes one text');
+
+        self::filter(['name' => 'string'])->applyGridParam(
+            self::queryBuilder(),
+            'searchValue',
+            ['acme'],
+            [
+                'filters' => ['searchExpr' => ['name']],
+            ],
+        );
+    }
+
     public function testSearchWithoutASearchExprIsIgnored(): void
     {
         $queryBuilder = self::queryBuilder();
@@ -594,6 +635,7 @@ final class DataGridFilterHarness extends DataGridFilter
 
     protected function getClassMetadata(string $resourceClass): ClassMetadata
     {
+        /** @var class-string $resourceClass the tests name their own fixtures */
         return new FakeClassMetadata($resourceClass, $this->fieldTypes, $this->associations);
     }
 
@@ -639,6 +681,7 @@ final class DataGridFilterHarness extends DataGridFilter
 final class FakeClassMetadata extends ClassMetadata
 {
     /**
+     * @param class-string          $name
      * @param array<string, string> $types     Field name => Doctrine type.
      * @param array<string, bool>   $relations Association name => is to-one.
      */

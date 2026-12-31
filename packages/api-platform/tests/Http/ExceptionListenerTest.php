@@ -192,6 +192,36 @@ final class ExceptionListenerTest extends TestCase
         self::assertSame($payload['detail'], $payload['message']);
     }
 
+    /**
+     * Nothing types a code: an exception that wraps a database error carries
+     * its SQLSTATE there, as text. Compared as it came, "42S02" passed for a
+     * status between 400 and 599 and the typed return turned the error being
+     * reported into a TypeError.
+     */
+    public function testAnExceptionWhoseCodeIsATextIsAnsweredAsABadRequest(): void
+    {
+        $exception = new class('relation does not exist') extends ServiceException {
+            public function __construct(string $message)
+            {
+                parent::__construct($message);
+                // PHP declares no type for it, and PDOException does exactly this.
+                // @mago-expect analysis:invalid-property-assignment-value
+                $this->code = '42S02';
+            }
+        };
+
+        $event = new ExceptionEvent(
+            $this->createStub(HttpKernelInterface::class),
+            Request::create('/api/tenants'),
+            HttpKernelInterface::MAIN_REQUEST,
+            $exception,
+        );
+
+        new ExceptionListener(new NullLogger(), 'prod')($event);
+
+        self::assertSame(400, $event->getResponse()?->getStatusCode());
+    }
+
     public function testAServiceExceptionAnsweredWithA4xxIsLoggedAsInfo(): void
     {
         self::assertSame(LogLevel::INFO, $this->logLevelFor(ServiceException::create('Stock insuficiente')));

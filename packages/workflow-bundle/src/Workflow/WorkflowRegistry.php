@@ -95,6 +95,7 @@ final class WorkflowRegistry
         $this->byEntityClass = $byEntityClass;
     }
 
+    /** @param class-string $entityClass */
     private function inferRoutePrefix(string $entityClass): string
     {
         try {

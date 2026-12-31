@@ -143,6 +143,7 @@ final class GridScaleDocumentationNormalizer implements NormalizerInterface
         return $enforced;
     }
 
+    /** @return class-string|null */
     private function resolveShortNameToClass(string $shortName): ?string
     {
         if (null === $this->shortNameToClass) {

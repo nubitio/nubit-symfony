@@ -22,7 +22,7 @@ class PdfExporter
      * — needs the bytes, not a response. Streaming is a presentation choice
      * layered on top of this, not the other way round.
      *
-     * @param array<int|string, mixed> $options WeasyPrint options passed verbatim.
+     * @param array<string, array<array-key, mixed>|bool|int|string|null> $options WeasyPrint options passed verbatim.
      */
     public function render(string $content, array $options = []): string
     {
@@ -36,7 +36,7 @@ class PdfExporter
     /**
      * Stream a PDF generated from an HTML string to the browser.
      *
-     * @param array<int|string, mixed> $options  WeasyPrint options passed verbatim.
+     * @param array<string, array<array-key, mixed>|bool|int|string|null> $options  WeasyPrint options passed verbatim.
      */
     public function export(string $content, string $filename, array $options = []): StreamedResponse
     {

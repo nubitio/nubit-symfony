@@ -167,7 +167,6 @@ final class RecordingFilesystemOperator implements FilesystemOperator
         return 'public';
     }
 
-    /** @param array<string, mixed> $config */
     public function write(string $location, string $contents, array $config = []): void
     {
         unset($config);
@@ -175,15 +174,11 @@ final class RecordingFilesystemOperator implements FilesystemOperator
         $this->files[$location] = $contents;
     }
 
-    /**
-     * @param resource             $contents
-     * @param array<string, mixed> $config
-     */
     public function writeStream(string $location, $contents, array $config = []): void
     {
         unset($config);
         $this->calls[] = ['writeStream', $location];
-        $this->files[$location] = stream_get_contents($contents) ?: '';
+        $this->files[$location] = is_resource($contents) ? (stream_get_contents($contents) ?: '') : '';
     }
 
     public function setVisibility(string $path, string $visibility): void
@@ -202,21 +197,18 @@ final class RecordingFilesystemOperator implements FilesystemOperator
         $this->calls[] = ['deleteDirectory', $location];
     }
 
-    /** @param array<string, mixed> $config */
     public function createDirectory(string $location, array $config = []): void
     {
         unset($config);
         $this->calls[] = ['createDirectory', $location];
     }
 
-    /** @param array<string, mixed> $config */
     public function move(string $source, string $destination, array $config = []): void
     {
         unset($config);
         $this->calls[] = ['move', $source, $destination];
     }
 
-    /** @param array<string, mixed> $config */
     public function copy(string $source, string $destination, array $config = []): void
     {
         unset($config);

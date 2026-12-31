@@ -18,7 +18,7 @@ use Nubit\ApiPlatform\Attribute\Importable;
  */
 final class ImportableRegistry
 {
-    /** @var array<class-string, Importable|null> */
+    /** @var array<string, Importable|null> by the name asked for, which is not always a class */
     private array $cache = [];
 
     /** @var array<string, class-string>|null */

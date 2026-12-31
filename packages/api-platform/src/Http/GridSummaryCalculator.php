@@ -40,6 +40,8 @@ final readonly class GridSummaryCalculator
     ) {}
 
     /**
+     * @param class-string $resourceClass
+     *
      * @return array<string, string|int|float>
      */
     public function compute(string $resourceClass, Request $request): array
@@ -81,7 +83,9 @@ final readonly class GridSummaryCalculator
             if ($value === null) {
                 continue;
             }
-            $summary[$property] = \is_string($value) ? $value : (is_numeric($value) ? (string) $value : $value);
+            if (\is_string($value) || \is_int($value) || \is_float($value)) {
+                $summary[$property] = \is_string($value) ? $value : (string) $value;
+            }
         }
 
         return $summary;

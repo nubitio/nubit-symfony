@@ -28,7 +28,6 @@ final readonly class MoneyPropertyMetadataFactory implements PropertyMetadataFac
     ) {}
 
     /**
-     * @param class-string         $resourceClass
      * @param array<string, mixed> $options
      */
     public function create(string $resourceClass, string $property, array $options = []): ApiProperty
@@ -62,10 +61,10 @@ final readonly class MoneyPropertyMetadataFactory implements PropertyMetadataFac
         return $metadata->withOpenapiContext($openapiContext);
     }
 
-    /** @param class-string $resourceClass */
     private function isMoney(string $resourceClass, string $property): bool
     {
         try {
+            /** @var class-string $resourceClass a name that is not a class is what the catch is for */
             $reflection = new \ReflectionClass($resourceClass);
         } catch (\ReflectionException) {
             return false;

@@ -16,6 +16,7 @@ final readonly class WeasyPrintDocumentRenderer implements DocumentRendererInter
 
     public function render(string $html, array $options = []): string
     {
+        /** @var array<string, array<array-key, mixed>|bool|int|string|null> $options WeasyPrint's own, as they come */
         return $this->pdfExporter->render($html, $options);
     }
 

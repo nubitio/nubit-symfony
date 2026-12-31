@@ -97,7 +97,7 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
 
         $result = $normalizer->normalize(new \stdClass());
 
-        $property = $result['hydra:supportedClass'][0]['hydra:supportedProperty'][0];
+        $property = self::firstProperty($result, 'hydra:');
         self::assertSame('Nombre del producto', $property['hydra:title']);
     }
 
@@ -120,7 +120,7 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
         $normalizer = $this->makeNormalizer(innerDoc: $doc);
         $result = $normalizer->normalize(new \stdClass());
 
-        $property = $result['hydra:supportedClass'][0]['hydra:supportedProperty'][0];
+        $property = self::firstProperty($result, 'hydra:');
         self::assertIsArray($property);
         self::assertArrayNotHasKey('hydra:title', $property);
     }
@@ -144,7 +144,7 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
         $normalizer = $this->makeNormalizer(innerDoc: $doc);
         $result = $normalizer->normalize(new \stdClass());
 
-        $property = $result['hydra:supportedClass'][0]['hydra:supportedProperty'][0];
+        $property = self::firstProperty($result, 'hydra:');
         self::assertIsArray($property);
         self::assertArrayNotHasKey('hydra:title', $property);
     }
@@ -170,7 +170,7 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
                 : $k);
 
         $result = $normalizer->normalize(new \stdClass());
-        $property = $result['supportedClass'][0]['supportedProperty'][0];
+        $property = self::firstProperty($result, '');
         self::assertSame('Total de venta', $property['title']);
     }
 
@@ -311,5 +311,25 @@ final class TranslatedDocumentationNormalizerTest extends TestCase
         $doc = $normalizer->normalize(new \stdClass());
 
         return $doc['hydra:supportedClass'][0]['hydra:supportedProperty'][0];
+    }
+
+    /**
+     * The first property of the first class of a documentation, under the names of its vocabulary.
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function firstProperty(mixed $documentation, string $prefix): array
+    {
+        self::assertIsArray($documentation);
+        $classes = $documentation[$prefix . 'supportedClass'] ?? null;
+        self::assertIsArray($classes);
+        $class = $classes[0] ?? null;
+        self::assertIsArray($class);
+        $properties = $class[$prefix . 'supportedProperty'] ?? null;
+        self::assertIsArray($properties);
+        $property = $properties[0] ?? null;
+        self::assertIsArray($property);
+
+        return $property;
     }
 }

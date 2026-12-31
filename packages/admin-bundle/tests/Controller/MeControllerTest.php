@@ -50,13 +50,16 @@ final class MeControllerTest extends TestCase
     }
 
     /**
-     * @param list<string> $roles
+     * @param non-empty-string $identifier
+     * @param list<string>     $roles
      */
     private function user(string $identifier, array $roles): UserInterface
     {
         return new readonly class($identifier, $roles) implements UserInterface {
             public function __construct(
+                /** @var non-empty-string */
                 private string $identifier,
+                /** @var list<string> */
                 private array $roles,
             ) {}
 

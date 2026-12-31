@@ -9,6 +9,7 @@ use ReflectionClass;
 
 final class SequenceMetadata
 {
+    /** @param class-string $entityClass */
     public function read(string $entityClass): ?Sequence
     {
         $reflection = new ReflectionClass($entityClass);

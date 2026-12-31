@@ -52,6 +52,13 @@ final class TenantFilter extends SQLFilter
 
         $classes = trim($this->getParameter(self::UNSCOPED_ENTITIES_PARAMETER), "'");
 
-        return '' === $classes ? [] : explode(',', $classes);
+        if ('' === $classes) {
+            return [];
+        }
+
+        /** @var list<class-string> $names the bundle writes the parameter from the entities it was configured with */
+        $names = explode(',', $classes);
+
+        return $names;
     }
 }

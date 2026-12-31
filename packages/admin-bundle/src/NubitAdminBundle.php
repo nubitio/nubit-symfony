@@ -783,10 +783,12 @@ final class NubitAdminBundle extends AbstractBundle
             30,
         )->arg('$decorated', service('.inner'));
 
-        if ($config['api']['translated_docs']) {
+        /** @var array{translated_docs: bool, docs_locale: string} $apiConfig */
+        $apiConfig = $config['api'];
+        if ($apiConfig['translated_docs']) {
             $services->set(TranslatedDocumentationNormalizer::class)->decorate(
                 'api_platform.hydra.normalizer.documentation',
-            )->arg('$inner', service('.inner'))->arg('$apiLocale', $config['api']['docs_locale']);
+            )->arg('$inner', service('.inner'))->arg('$apiLocale', $apiConfig['docs_locale']);
 
             $services
                 ->set(EmbeddedLinesDocumentationNormalizer::class)
@@ -926,7 +928,9 @@ final class NubitAdminBundle extends AbstractBundle
             BackupModule::load($backupConfig, $services);
         }
 
-        RuntimeConfigModule::load($config['runtime_config'], $configurator, $services);
+        /** @var bool $runtimeConfig */
+        $runtimeConfig = $config['runtime_config'];
+        RuntimeConfigModule::load($runtimeConfig, $configurator, $services);
 
         /** @var array{enabled: bool, redaction_hmac_key: string} $observabilityConfig */
         $observabilityConfig = $config['observability'];
@@ -948,7 +952,9 @@ final class NubitAdminBundle extends AbstractBundle
             AuditModule::load($auditConfig, $services);
         }
 
-        $services->set(DefaultMeResponseBuilder::class)->arg('$appProfile', AppProfile::from($config['app_profile']));
+        /** @var string $appProfile */
+        $appProfile = $config['app_profile'];
+        $services->set(DefaultMeResponseBuilder::class)->arg('$appProfile', AppProfile::from($appProfile));
         $services->alias(MeResponseBuilderInterface::class, DefaultMeResponseBuilder::class);
 
         $services->set(LoginController::class)->tag('controller.service_arguments');

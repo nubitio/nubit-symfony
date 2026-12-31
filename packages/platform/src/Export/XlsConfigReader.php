@@ -7,7 +7,7 @@ namespace Nubit\Platform\Export;
 final class XlsConfigReader
 {
     /**
-     * @param array<string, mixed> $config
+     * @param array<array-key, mixed> $config
      */
     public function string(array $config, string $key): ?string
     {
@@ -19,7 +19,7 @@ final class XlsConfigReader
     }
 
     /**
-     * @param array<string, mixed> $config
+     * @param array<array-key, mixed> $config
      */
     public function width(array $config): float|string|null
     {

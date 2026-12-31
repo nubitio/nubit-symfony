@@ -103,8 +103,8 @@ final class GridFilterApplier
      *   [rule1, 'and', rule2, 'and', rule3]
      * where each ruleN is either a leaf triple or another nested array.
      *
-     * @param  array<int, mixed>               $filter
-     * @return array<int, array<int, mixed>>
+     * @param  array<array-key, mixed>         $filter
+     * @return list<array<array-key, mixed>>
      */
     public function flattenRules(array $filter): array
     {
@@ -125,16 +125,25 @@ final class GridFilterApplier
     /**
      * Transform the raw filter value based on operator (e.g., wrap in % for LIKE patterns).
      * Relation identifiers (arrays with an 'id' key) are unwrapped to their scalar id.
+     *
+     * @throws BadRequestHttpException when the rule compares with something that is not one value (a list, an object).
      */
     public function normalizeValue(string $operator, mixed $value): string|int|float|bool|null
     {
         $value = $this->unwrapRelation($value);
+        if ($value instanceof \Stringable) {
+            $value = (string) $value;
+        }
+
+        if (null !== $value && !is_scalar($value)) {
+            throw new BadRequestHttpException('Filtro de reporte inválido.');
+        }
 
         return match ($operator) {
             'contains', 'notcontains' => sprintf('%%%s%%', $value),
-            'startswith' => $value . '%',
-            'endswith' => '%' . $value,
-            default => is_scalar($value) || $value === null ? $value : (string) $value,
+            'startswith' => (string) $value . '%',
+            'endswith' => '%' . (string) $value,
+            default => $value,
         };
     }
 

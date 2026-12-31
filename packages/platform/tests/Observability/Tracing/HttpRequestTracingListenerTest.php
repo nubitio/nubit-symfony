@@ -37,8 +37,10 @@ final class HttpRequestTracingListenerTest extends TestCase
             ->expects(self::once())
             ->method('setAttributes')
             ->with(self::callback(
-                static fn(array $attributes): bool => 204 === $attributes['http.response.status_code']
-                && !str_contains(json_encode($attributes, JSON_THROW_ON_ERROR), 'customer@example.com'),
+                static fn(array $attributes): bool => (
+                    204 === $attributes['http.response.status_code']
+                    && !str_contains(json_encode($attributes, JSON_THROW_ON_ERROR), 'customer@example.com')
+                ),
             ))
             ->willReturnSelf();
         $scope->expects(self::once())->method('detach');

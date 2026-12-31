@@ -127,12 +127,15 @@ final class AuditTrailListenerTest extends TestCase
     /** @return list<AuditLog> */
     private function allLogs(): array
     {
-        return $this->em
+        /** @var list<AuditLog> $logs */
+        $logs = $this->em
             ->createQueryBuilder()
             ->select('a')
             ->from(AuditLog::class, 'a')
             ->orderBy('a.id', 'ASC')
             ->getQuery()
             ->getResult();
+
+        return $logs;
     }
 }
