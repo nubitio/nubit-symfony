@@ -7,7 +7,6 @@ namespace Nubit\Tests\Integration\Sequence;
 use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\SequenceBundle\NubitSequenceBundle;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * The property `#[Sequence]` sells is "transaction-safe": two documents never
@@ -19,7 +18,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  * PHP-FPM workers would. That includes the first allocation of a scope, where
  * every worker races to insert the counter row.
  */
-#[CoversNothing]
 final class SequenceConcurrencyTest extends IntegrationTestCase
 {
     private const int WORKERS = 6;

@@ -9,7 +9,6 @@ use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\Platform\Money\Money;
 use Nubit\Tests\Integration\Fixture\Entity\Payment;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,7 +20,6 @@ use Symfony\Component\HttpFoundation\Response;
  * Every one of those boundaries is a place where a decimal has historically
  * turned into a float.
  */
-#[CoversNothing]
 final class MoneyRoundTripTest extends IntegrationTestCase
 {
     protected function setUp(): void

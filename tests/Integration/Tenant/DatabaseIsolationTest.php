@@ -11,7 +11,6 @@ use Nubit\TenantBundle\Doctrine\Connection\DynamicUrlConnection;
 use Nubit\TenantBundle\Entity\Tenant;
 use Nubit\TenantBundle\NubitTenantBundle;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * Database isolation: one physical database per tenant, selected by swapping the
@@ -22,7 +21,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  * the swap happens, that the control plane is still reachable to decide it, and
  * above all that the connection returns to the base database afterwards.
  */
-#[CoversNothing]
 final class DatabaseIsolationTest extends IntegrationTestCase
 {
     private const string DATABASE_A = 'nubit_it_tenant_a';

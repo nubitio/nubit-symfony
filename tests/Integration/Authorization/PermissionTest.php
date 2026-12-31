@@ -12,7 +12,6 @@ use Nubit\Platform\Money\Money;
 use Nubit\Tests\Integration\Fixture\Entity\ScopedUser;
 use Nubit\Tests\Integration\Fixture\Entity\StockMovement;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -27,7 +26,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * catalogue derived from real operations, the deny-by-default expression, the
  * row scope inside the query, and the amount limit in the voter.
  */
-#[CoversNothing]
 final class PermissionTest extends IntegrationTestCase
 {
     private const string PASSWORD = 'secret1234';

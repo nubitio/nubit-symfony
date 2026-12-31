@@ -12,7 +12,6 @@ use Nubit\Tests\Integration\Fixture\Entity\LooseNote;
 use Nubit\Tests\Integration\Fixture\Entity\Widget;
 use Nubit\Tests\Integration\Fixture\Entity\WidgetPart;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * Column isolation: one database, one schema, a `tenant_id` predicate injected
@@ -23,7 +22,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  * read, not a crash. Every read path an application can take is asserted
  * separately, because they reach the database through different Doctrine code.
  */
-#[CoversNothing]
 final class ColumnIsolationTest extends IntegrationTestCase
 {
     private const string TENANT_A = '1';

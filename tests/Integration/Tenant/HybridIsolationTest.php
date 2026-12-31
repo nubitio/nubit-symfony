@@ -12,7 +12,6 @@ use Nubit\TenantBundle\Entity\Tenant;
 use Nubit\TenantBundle\NubitTenantBundle;
 use Nubit\Tests\Integration\Fixture\Entity\Widget;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * Hybrid isolation: the placement is a property of each tenant row, so one
@@ -23,7 +22,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  * routing between them, and the state one mode leaves behind for the next
  * request that takes a different branch.
  */
-#[CoversNothing]
 final class HybridIsolationTest extends IntegrationTestCase
 {
     private const string DATABASE_B = 'nubit_it_hybrid_b';

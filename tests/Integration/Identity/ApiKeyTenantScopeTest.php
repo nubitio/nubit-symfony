@@ -12,7 +12,6 @@ use Nubit\TenantBundle\NubitTenantBundle;
 use Nubit\Tests\Integration\Fixture\Entity\TestUser;
 use Nubit\Tests\Integration\Fixture\Entity\Widget;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -30,7 +29,6 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * `ColumnIsolationTest::testRequestWithoutTenantHeaderIsUnfiltered()` for
  * that behaviour pinned on the header-only path it is designed for.
  */
-#[CoversNothing]
 final class ApiKeyTenantScopeTest extends IntegrationTestCase
 {
     private const string PASSWORD = 'secret1234';

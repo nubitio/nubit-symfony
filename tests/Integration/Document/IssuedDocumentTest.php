@@ -11,7 +11,6 @@ use Nubit\Platform\Money\Money;
 use Nubit\Tests\Integration\Fixture\Document\RecordingRenderer;
 use Nubit\Tests\Integration\Fixture\Entity\Payment;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -24,7 +23,6 @@ use Symfony\Component\HttpFoundation\Response;
  * out. All three only exist once a database, a filesystem and an HTTP pipeline
  * are involved at the same time.
  */
-#[CoversNothing]
 final class IssuedDocumentTest extends IntegrationTestCase
 {
     private int $paymentId = 0;

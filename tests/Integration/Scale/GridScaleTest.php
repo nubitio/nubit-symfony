@@ -9,7 +9,6 @@ use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\ApiPlatform\Doctrine\ApproximateCounter;
 use Nubit\Tests\Integration\Fixture\Entity\LedgerEntry;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -21,7 +20,6 @@ use Symfony\Component\HttpFoundation\Response;
  * asks the database to fetch and discard 80,000 rows, and the footer's
  * `COUNT(*)` walks the relation on top of that.
  */
-#[CoversNothing]
 final class GridScaleTest extends IntegrationTestCase
 {
     protected function setUp(): void

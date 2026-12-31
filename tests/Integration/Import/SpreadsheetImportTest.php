@@ -9,7 +9,6 @@ use Nubit\AdminBundle\Import\ImportService;
 use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\Tests\Integration\Fixture\Entity\ImportedProduct;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -22,7 +21,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * keys have been written. Every test here is really about what the database
  * looks like *before* anyone confirms.
  */
-#[CoversNothing]
 final class SpreadsheetImportTest extends IntegrationTestCase
 {
     private string $workspace = '';

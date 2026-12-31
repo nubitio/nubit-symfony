@@ -9,7 +9,6 @@ use Nubit\AdminBundle\Auth\JWTAuthenticator;
 use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\Tests\Integration\Fixture\Entity\TestUser;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -23,7 +22,6 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * revoked refresh token is actually refused, because that answer only exists
  * once all five run against a real database in one request pipeline.
  */
-#[CoversNothing]
 final class JwtAuthenticationTest extends IntegrationTestCase
 {
     private const string EMAIL = 'admin@example.com';

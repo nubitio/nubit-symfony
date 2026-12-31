@@ -13,7 +13,6 @@ use Nubit\Platform\Money\Money;
 use Nubit\Tests\Integration\Fixture\Document\RecordingRenderer;
 use Nubit\Tests\Integration\Fixture\Entity\Payment;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
@@ -27,7 +26,6 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  * pins it: a pending document, a 202 while it is pending, and bytes once the
  * worker has run.
  */
-#[CoversNothing]
 final class QueuedDocumentTest extends IntegrationTestCase
 {
     private int $paymentId = 0;

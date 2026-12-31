@@ -12,7 +12,6 @@ use Nubit\TenantBundle\NubitTenantBundle;
 use Nubit\TenantBundle\Switcher\PostgresSchemaTenantConnectionSwitcher;
 use Nubit\Tests\Integration\Fixture\Entity\Widget;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * Schema isolation: one database, one table set per PostgreSQL schema, selected
@@ -23,7 +22,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  * mode and worth their own suite: a `search_path` that is not switched, or not
  * reset after the response, silently serves another tenant's tables.
  */
-#[CoversNothing]
 final class SchemaIsolationTest extends IntegrationTestCase
 {
     private const string SCHEMA_A = 'tenant_1';

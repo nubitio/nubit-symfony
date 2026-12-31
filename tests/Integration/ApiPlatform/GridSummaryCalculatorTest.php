@@ -7,7 +7,6 @@ namespace Nubit\Tests\Integration\ApiPlatform;
 use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\Tests\Integration\Fixture\Entity\Invoice;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -17,7 +16,6 @@ use Symfony\Component\HttpFoundation\Response;
  * always computed over the whole table — visibly wrong next to the filtered
  * rows sitting above it. These tests pin the total to the filtered rows.
  */
-#[CoversNothing]
 final class GridSummaryCalculatorTest extends IntegrationTestCase
 {
     protected function setUp(): void

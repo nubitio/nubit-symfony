@@ -8,7 +8,6 @@ use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\ApiPlatform\Doctrine\Filter\DataGridFilter;
 use Nubit\Tests\Integration\Fixture\Entity\Invoice;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +20,6 @@ use Symfony\Component\HttpFoundation\Response;
  * `LIKE` against an association — are invisible to any test that stops at the
  * generated string.
  */
-#[CoversNothing]
 final class DataGridFilterTest extends IntegrationTestCase
 {
     protected function setUp(): void
