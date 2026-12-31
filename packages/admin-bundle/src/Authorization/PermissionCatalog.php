@@ -111,7 +111,6 @@ final class PermissionCatalog
         return $catalog;
     }
 
-    /** @param class-string $class */
     public static function prefixFor(string $class, ?Authorized $authorized = null): string
     {
         $declared = $authorized?->resource;

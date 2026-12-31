@@ -10,6 +10,7 @@ use ReflectionClass;
 
 final class WorkflowMetadata
 {
+    /** @param class-string $entityClass */
     public function read(string $entityClass): ?Workflow
     {
         $reflection = new ReflectionClass($entityClass);

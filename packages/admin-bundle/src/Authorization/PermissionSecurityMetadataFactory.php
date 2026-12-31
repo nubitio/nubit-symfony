@@ -40,7 +40,6 @@ final readonly class PermissionSecurityMetadataFactory implements ResourceMetada
         private array $exempt = [],
     ) {}
 
-    /** @param class-string $resourceClass */
     public function create(string $resourceClass): ResourceMetadataCollection
     {
         $collection = $this->decorated->create($resourceClass);
@@ -100,7 +99,6 @@ final readonly class PermissionSecurityMetadataFactory implements ResourceMetada
         return false;
     }
 
-    /** @param class-string $resourceClass */
     private function authorized(string $resourceClass): ?Authorized
     {
         if (!class_exists($resourceClass)) {

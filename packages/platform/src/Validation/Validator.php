@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nubit\Platform\Validation;
 
 use Nubit\Platform\Exception\ValidationException;
+use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final readonly class Validator
@@ -14,7 +15,7 @@ final readonly class Validator
     ) {}
 
     /**
-     * @param array<int, mixed> $constraints
+     * @param array<int, Constraint> $constraints
      * @param array<int, string> $groups
      */
     public function validate(mixed $value, array $constraints = [], array $groups = []): void
@@ -24,7 +25,7 @@ final readonly class Validator
         if (count($violations) > 0) {
             $errors = [];
             foreach ($violations as $violation) {
-                $errors[$violation->getPropertyPath()][] = $violation->getMessage();
+                $errors[$violation->getPropertyPath()][] = (string) $violation->getMessage();
             }
 
             throw ValidationException::withErrors($errors);
@@ -32,7 +33,7 @@ final readonly class Validator
     }
 
     /**
-     * @param array<int, mixed> $constraints
+     * @param array<int, Constraint> $constraints
      * @param array<int, string> $groups
      */
     public function isValid(mixed $value, array $constraints = [], array $groups = []): bool
@@ -43,7 +44,7 @@ final readonly class Validator
     }
 
     /**
-     * @param array<int, mixed> $constraints
+     * @param array<int, Constraint> $constraints
      * @param array<int, string> $groups
      * @return array<string, array<string>>
      */
@@ -53,7 +54,7 @@ final readonly class Validator
         $errors = [];
 
         foreach ($violations as $violation) {
-            $errors[$violation->getPropertyPath()][] = $violation->getMessage();
+            $errors[$violation->getPropertyPath()][] = (string) $violation->getMessage();
         }
 
         return $errors;

@@ -46,6 +46,10 @@ abstract readonly class AbstractEmbeddedLinesProcessor implements ProcessorInter
 
     private function syncLines(mixed $parent): void
     {
+        if (!is_object($parent)) {
+            return;
+        }
+
         $lines = $this->readProperty($parent, $this->linesProperty());
         if (!$lines instanceof Collection) {
             return;

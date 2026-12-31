@@ -6,6 +6,7 @@ namespace Nubit\Platform\Symfony\Console;
 
 use Exception;
 use Nubit\Platform\Exception\ServiceException;
+use Nubit\Platform\Internal\Text;
 use Nubit\Platform\Tenant\Context\TenantContext;
 use Nubit\Platform\Tenant\Contract\TenantConnectionSwitcherInterface;
 use Nubit\Platform\Tenant\Contract\TenantRegistryInterface;
@@ -84,7 +85,8 @@ abstract class PerTenantCommand extends Command
                 return Command::SUCCESS;
             }
 
-            if ($tenantName = $input->getOption('tenant')) {
+            $tenantName = Text::ofOrNull($input->getOption('tenant')) ?? '';
+            if ('' !== $tenantName) {
                 $tenant = $this->tenantManager->getTenantByName($tenantName);
                 if ($tenant === null) {
                     $io->error(sprintf('Tenant "%s" not found.', $tenantName));
@@ -129,6 +131,7 @@ abstract class PerTenantCommand extends Command
         $failedTenants = [];
 
         foreach ($this->tenants as $tenant) {
+            $name = Text::describe($tenant['name'] ?? null);
             try {
                 $result = $this->executeForTenant(
                     $tenant,
@@ -139,14 +142,14 @@ abstract class PerTenantCommand extends Command
                     },
                 );
                 if ($result !== Command::SUCCESS) {
-                    $failedTenants[] = (string) $tenant['name'];
+                    $failedTenants[] = $name;
                 }
             } catch (ServiceException|\Doctrine\DBAL\Driver\Exception|\Doctrine\DBAL\Exception|Exception $e) {
-                $this->logger->error('An error occurred while executing command for tenant ' . $tenant['name'], [
+                $this->logger->error('An error occurred while executing command for tenant ' . $name, [
                     'exception' => $e,
                 ]);
-                $io->error('An error occurred while executing command for tenant ' . $tenant['name']);
-                $failedTenants[] = (string) $tenant['name'];
+                $io->error('An error occurred while executing command for tenant ' . $name);
+                $failedTenants[] = $name;
             }
         }
 
@@ -239,7 +242,7 @@ abstract class PerTenantCommand extends Command
                 continue;
             }
 
-            $value = $input->getArgument($argumentName);
+            $value = $input->getArgument((string) $argumentName);
             if ($value === null) {
                 continue;
             }
@@ -260,7 +263,7 @@ abstract class PerTenantCommand extends Command
                 continue;
             }
 
-            $value = $input->getOption($optionName);
+            $value = $input->getOption((string) $optionName);
             if ($value === null || $value === false || $value === []) {
                 continue;
             }

@@ -68,7 +68,7 @@ final class SequenceDocumentationNormalizer implements NormalizerInterface
         return $this->inner->supportsNormalization($data, $format, $context);
     }
 
-    /** @return array<class-string, bool> */
+    /** @return array<class-string|'*'|'object'|string, bool|null> */
     public function getSupportedTypes(?string $format): array
     {
         return $this->inner->getSupportedTypes($format);

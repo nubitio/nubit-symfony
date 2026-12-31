@@ -182,7 +182,7 @@ final class ScriptedConnectionStub extends Connection
     /** @var list<string> */
     public array $updateStatements = [];
 
-    /** @var list<list<mixed>> */
+    /** @var list<array<array-key, mixed>> */
     public array $updateParams = [];
 
     public int $lockingSelectAttempts = 0;

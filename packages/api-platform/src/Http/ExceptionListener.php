@@ -101,7 +101,8 @@ final readonly class ExceptionListener
 
         $code = $exception->getCode();
 
-        return $code >= 400 && $code < 600 ? $code : Response::HTTP_BAD_REQUEST;
+        // Nothing types a code: an exception that wraps a database error carries its SQLSTATE there, as text.
+        return is_int($code) && $code >= 400 && $code < 600 ? $code : Response::HTTP_BAD_REQUEST;
     }
 
     /**

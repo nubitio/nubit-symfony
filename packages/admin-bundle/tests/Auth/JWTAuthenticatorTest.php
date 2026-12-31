@@ -57,8 +57,8 @@ final class JWTAuthenticatorTest extends TestCase
             refreshTokenTtl: 7200,
         );
 
-        /** @implements UserProviderInterface<InMemoryUser> */
-        $userProvider = new class implements UserProviderInterface {
+        $userProvider = new /** @implements UserProviderInterface<UserInterface> */ class implements
+            UserProviderInterface {
             public function refreshUser(UserInterface $user): UserInterface
             {
                 return $user;

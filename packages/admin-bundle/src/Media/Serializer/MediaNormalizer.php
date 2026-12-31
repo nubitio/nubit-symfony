@@ -7,6 +7,7 @@ namespace Nubit\AdminBundle\Media\Serializer;
 use Nubit\AdminBundle\Media\Entity\Media;
 use Nubit\AdminBundle\Media\MediaUrlResolverInterface;
 use Override;
+use Symfony\Component\Serializer\Exception\InvalidArgumentException;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
@@ -23,13 +24,15 @@ final readonly class MediaNormalizer implements NormalizerInterface
     ) {}
 
     /**
-     * @param Media $data
-     *
      * @return array<string, mixed>
      */
     #[Override]
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
+        if (!$data instanceof Media) {
+            throw new InvalidArgumentException(sprintf('Expected a %s, got %s.', Media::class, get_debug_type($data)));
+        }
+
         return [
             '@id' => '/api/media/' . $data->getId(),
             'id' => $data->getId(),

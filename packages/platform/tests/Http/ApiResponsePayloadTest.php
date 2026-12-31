@@ -12,7 +12,10 @@ final class ApiResponsePayloadTest extends TestCase
     /** @return array<string, mixed> */
     private function decode(ApiResponse $r): array
     {
-        return json_decode((string) $r->getContent(), true);
+        /** @var array<string, mixed> $payload */
+        $payload = json_decode((string) $r->getContent(), true);
+
+        return $payload;
     }
 
     public function testSuccessConstructorSets200AndTrueFlag(): void

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Nubit\ApiPlatform\Doctrine\Filter;
 
 use Doctrine\ORM\QueryBuilder;
+use Nubit\Platform\Exception\ServiceException;
 
 /**
  * Shared helpers for translating grid filter operators into DQL.
@@ -68,14 +69,30 @@ final class GridFilterHelper
      * sends `["paid", "=", true]`, and JSON preserves the type all the way here.
      * Excluding bool from the return type turned that ordinary payload into a
      * TypeError and a 500.
+     *
+     * @throws ServiceException when the value is a list or an object with no text: client input, answered as a 400.
      */
     public static function valueForOperator(string $op, mixed $value): string|int|float|bool|null
     {
+        if ('isnull' === $op || 'isnotnull' === $op) {
+            return null;
+        }
+
+        if ($value instanceof \Stringable) {
+            $value = (string) $value;
+        }
+
+        if (null !== $value && !is_scalar($value)) {
+            throw new ServiceException(sprintf(
+                'The "%s" operator of a grid filter compares with one value, not with a list.',
+                $op,
+            ));
+        }
+
         return match ($op) {
             'contains', 'notcontains' => sprintf('%%%s%%', $value),
-            'startswith' => $value . '%',
-            'endswith' => '%' . $value,
-            'isnull', 'isnotnull' => null,
+            'startswith' => (string) $value . '%',
+            'endswith' => '%' . (string) $value,
             default => $value,
         };
     }

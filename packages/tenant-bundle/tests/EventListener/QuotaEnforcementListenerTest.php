@@ -80,7 +80,7 @@ final class QuotaEnforcementListenerTest extends TestCase
         return $context;
     }
 
-    /** @return LifecycleEventArgs<EntityManagerInterface> */
+    /** @return LifecycleEventArgs<\Doctrine\Persistence\ObjectManager> */
     private function lifecycleArgs(object $entity): LifecycleEventArgs
     {
         $args = $this->createStub(LifecycleEventArgs::class);
