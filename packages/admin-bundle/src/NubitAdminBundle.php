@@ -744,7 +744,10 @@ final class NubitAdminBundle extends AbstractBundle
         // Row scoping is registered outside the authorization module because
         // the queued export needs it whether or not permissions are on: a
         // worker has no session, and that is exactly where scope gets dropped.
-        $services->set(ResourceSegmentIndex::class);
+        $services->set(ResourceSegmentIndex::class)->arg(
+            '$segmentNames',
+            service('api_platform.path_segment_name_generator')->nullOnInvalid(),
+        );
         $services->set(RowScopeRegistry::class);
         $services->set(RowScopeApplier::class);
         $services->set(ScopedEntityLocator::class);

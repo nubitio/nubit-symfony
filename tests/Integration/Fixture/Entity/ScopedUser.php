@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * for a scoped one. Null and empty deliberately mean different things: null is
  * "no restriction", empty is "restricted to nothing".
  */
-#[ORM\Entity]
+#[ORM\Entity(repositoryClass: ScopedUserRepository::class)]
 #[ORM\Table(name: 'fixture_scoped_user')]
 #[ORM\UniqueConstraint(name: 'UNIQ_FIXTURE_SCOPED_USER_EMAIL', columns: ['email'])]
 class ScopedUser implements UserInterface, PasswordAuthenticatedUserInterface, FixtureEntity

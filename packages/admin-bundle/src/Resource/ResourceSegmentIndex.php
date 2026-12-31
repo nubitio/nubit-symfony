@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Nubit\AdminBundle\Resource;
 
+use ApiPlatform\Metadata\Operation\DashPathSegmentNameGenerator;
+use ApiPlatform\Metadata\Operation\PathSegmentNameGeneratorInterface;
+use ApiPlatform\Metadata\Operation\UnderscorePathSegmentNameGenerator;
 use ApiPlatform\Metadata\Resource\Factory\ResourceNameCollectionFactoryInterface;
 use Nubit\Platform\Exception\NotFoundException;
 
@@ -26,6 +29,8 @@ final class ResourceSegmentIndex
 
     public function __construct(
         private readonly ResourceNameCollectionFactoryInterface $resourceNames,
+        /** The generator the application configured, when it is not one of the two API Platform ships. */
+        private readonly ?PathSegmentNameGeneratorInterface $segmentNames = null,
     ) {}
 
     /** @return class-string */
@@ -52,6 +57,10 @@ final class ResourceSegmentIndex
     private function build(): array
     {
         $index = [];
+        $generators = [new UnderscorePathSegmentNameGenerator(), new DashPathSegmentNameGenerator()];
+        if (null !== $this->segmentNames) {
+            $generators[] = $this->segmentNames;
+        }
 
         /** @var class-string $class */
         foreach ($this->resourceNames->create() as $class) {
@@ -64,6 +73,13 @@ final class ResourceSegmentIndex
             foreach ([strtolower($short), $dashed, $snake] as $alias) {
                 $index[$alias] = $class;
                 $index[$alias . 's'] = $class;
+            }
+
+            // And the plural API Platform really writes in the URL, which is not always an added "s":
+            // `/ledger_entries`, `/categories`, `/addresses`. Without these a resource with such a name had
+            // no export, document or audit route a client could reach from the path it already knew.
+            foreach ($generators as $generator) {
+                $index[strtolower($generator->getSegmentName($short))] = $class;
             }
         }
 

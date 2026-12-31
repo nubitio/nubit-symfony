@@ -432,6 +432,30 @@ final class JwtAuthenticationTest extends IntegrationTestCase
         self::assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
     }
 
+    /**
+     * The user class of this suite has the repository Doctrine gives by default, which cannot store a password.
+     * Doctrine's provider takes the new hash and drops it, and the endpoint used to answer that the password had
+     * been updated. It says it cannot do it, and the password stays what it was.
+     */
+    public function testChangingThePasswordIsRefusedWhenTheApplicationCannotStoreIt(): void
+    {
+        $access = $this->cookieValue($this->login(), JWTAuthenticator::AUTH_COOKIE);
+
+        $response = $this->jsonRequest(
+            'POST',
+            '/api/auth/change-password',
+            body: ['currentPassword' => self::PASSWORD, 'newPassword' => 'a-much-longer-passphrase'],
+            headers: ['Authorization' => 'Bearer ' . $access],
+        );
+
+        self::assertSame(Response::HTTP_NOT_IMPLEMENTED, $response->getStatusCode(), (string) $response->getContent());
+        self::assertSame(Response::HTTP_OK, $this->login()->getStatusCode(), 'the old password still signs in');
+        self::assertSame(
+            Response::HTTP_UNAUTHORIZED,
+            $this->login(self::EMAIL, 'a-much-longer-passphrase')->getStatusCode(),
+        );
+    }
+
     /** @return array<string, mixed> */
     private function securityConfig(): array
     {
