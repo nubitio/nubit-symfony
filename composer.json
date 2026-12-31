@@ -80,6 +80,10 @@
     "scripts": {
         "test": "phpunit --exclude-testsuite integration,benchmark",
         "test-integration": "scripts/integration-tests.sh",
+        "coverage": [
+            "@php -d pcov.enabled=1 -d pcov.directory=packages -d memory_limit=1G vendor/bin/phpunit --exclude-testsuite benchmark --coverage-clover var/coverage/clover.xml",
+            "@php scripts/coverage-floor.php var/coverage/clover.xml"
+        ],
         "benchmark": [
             "@putenv NUBIT_TEST_SUITE=benchmark",
             "scripts/integration-tests.sh"
