@@ -863,7 +863,11 @@ final class NubitAdminBundle extends AbstractBundle
         );
 
         $services->set(PurgeRefreshTokensCommand::class);
-        $services->set(DiscoverCommand::class);
+        // By name: the admin bundle does not require the two bundles, and null is what it gets without them.
+        $services->set(DiscoverCommand::class)->arg(
+            '$sequences',
+            service('Nubit\\SequenceBundle\\Sequence\\SequenceRegistry')->nullOnInvalid(),
+        )->arg('$workflows', service('Nubit\\WorkflowBundle\\Workflow\\WorkflowRegistry')->nullOnInvalid());
         $services->set(SecurityAuditCommand::class)->tag('console.command');
 
         if ($config['soft_delete']) {

@@ -22,6 +22,13 @@ final class UnguardedOperationScanner
     private const array MUTATING_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
     /**
+     * API Platform publishes resources of its own (the RFC 7807 error payload, the validation error). Nobody can
+     * declare a `security:` on them, and the permission factory exempts them for the same reason: listed as findings
+     * they made `nubit:security:audit --strict` fail for ever on any application with permissions on.
+     */
+    private const array FRAMEWORK_NAMESPACES = ['ApiPlatform\\'];
+
+    /**
      * @param bool $requirePermissionOnReads Extends the scan to GET when the
      *                                       authorization module is on. With
      *                                       permissions in play, a read nobody
@@ -44,6 +51,10 @@ final class UnguardedOperationScanner
         $findings = [];
 
         foreach ($operations as $entry) {
+            if ($this->isFrameworkResource($entry['resourceClass'])) {
+                continue;
+            }
+
             $operation = $entry['operation'];
             $method = strtoupper($operation->getMethod());
 
@@ -69,6 +80,17 @@ final class UnguardedOperationScanner
     private function isInScope(string $method): bool
     {
         return $this->requirePermissionOnReads || \in_array($method, self::MUTATING_METHODS, true);
+    }
+
+    private function isFrameworkResource(string $resourceClass): bool
+    {
+        foreach (self::FRAMEWORK_NAMESPACES as $namespace) {
+            if (str_starts_with($resourceClass, $namespace)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isGuarded(HttpOperation $operation): bool
