@@ -105,15 +105,23 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           extensions: gd, zip, intl, pdo_pgsql
-          coverage: none
+          # One leg measures coverage; the other stays without a driver, the way the code runs in production.
+          coverage: ${{ matrix.php-version == '8.4' && 'pcov' || 'none' }}
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
 
       - name: PHPUnit (integration)
+        if: matrix.php-version != '8.4'
         # Each test compiles its own container, and PHP cannot unload one once
         # loaded. The ceiling is the suite's shape, not a leak.
         run: php -d memory_limit=512M vendor/bin/phpunit --testsuite integration
+
+      - name: PHPUnit (unit and integration, with coverage)
+        if: matrix.php-version == '8.4'
+        # Unit and integration together: most of what the bundles do only exists in a compiled container, and
+        # the floors in scripts/coverage-floor.php are set against the two suites.
+        run: composer coverage
 
   # Applications run on API Platform 4 today, while every job above resolves the newest major the
   # packages allow. This one pins the older line so both declared majors are tested end to end.

@@ -15,7 +15,6 @@ use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\Platform\Identity\Totp;
 use Nubit\Tests\Integration\Fixture\Entity\TestUser;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -28,7 +27,6 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * cannot be brute-forced and cannot be used to find out who works at the
  * customer is the thing being built.
  */
-#[CoversNothing]
 final class IdentityLifecycleTest extends IntegrationTestCase
 {
     private const string EMAIL = 'admin@example.com';

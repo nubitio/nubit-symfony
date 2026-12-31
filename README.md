@@ -71,8 +71,12 @@ composer install
 composer test              # unit suites, no database needed
 composer test-integration  # boots real kernels against a throwaway PostgreSQL
 composer benchmark         # 2M-row grid and 500k-row export against published budgets (minutes)
+composer coverage          # both suites with pcov, then the floors in scripts/coverage-floor.php
 vendor/bin/mago analyze
 ```
+
+`composer coverage` needs the pcov extension and `NUBIT_TEST_DATABASE_URL`. CI runs it on every pull request
+and fails under the floors, which sit about two points below the measured figure of each package.
 
 `composer test-integration` provisions PostgreSQL and a PHP runtime through
 Docker. Point `NUBIT_TEST_DATABASE_URL` at a server of your own to skip the

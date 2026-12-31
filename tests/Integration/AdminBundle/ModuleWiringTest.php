@@ -15,7 +15,6 @@ use Nubit\AdminBundle\Notification\Entity\Notification;
 use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\AdminBundle\Security\RouteGuard;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -28,7 +27,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * during container compilation, by prependExtension, against the real Doctrine
  * extension.
  */
-#[CoversNothing]
 final class ModuleWiringTest extends IntegrationTestCase
 {
     /** Module key => the entity it must map only when enabled. */

@@ -8,7 +8,6 @@ use Doctrine\DBAL\Connection;
 use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\Tests\Integration\Fixture\Entity\Payment;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * Timestamps mean one thing in the database, whatever the server's locale is.
@@ -19,7 +18,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  * moved off UTC on purpose here — with the stock Doctrine type that alone is
  * enough to shift every stored value.
  */
-#[CoversNothing]
 final class UtcStorageTest extends IntegrationTestCase
 {
     private string $originalTimeZone = 'UTC';

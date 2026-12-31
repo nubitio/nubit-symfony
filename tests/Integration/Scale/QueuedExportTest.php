@@ -12,7 +12,6 @@ use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\Tests\Integration\Fixture\Entity\LedgerEntry;
 use Nubit\Tests\Integration\Fixture\Entity\TestUser;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
@@ -24,7 +23,6 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  * times out or the process runs out of memory, and that row count is exactly the
  * export somebody actually needed.
  */
-#[CoversNothing]
 final class QueuedExportTest extends IntegrationTestCase
 {
     private string $workspace = '';

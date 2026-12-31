@@ -11,7 +11,6 @@ use Nubit\Platform\Export\XlsExportTooLargeException;
 use Nubit\Tests\Integration\Fixture\Entity\Invoice;
 use Nubit\Tests\Integration\IntegrationTestCase;
 use PhpOffice\PhpSpreadsheet\IOFactory;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -22,7 +21,6 @@ use Symfony\Component\HttpFoundation\Response;
  * thousands, in a file that looks finished. An export is every row the query
  * matches, or a refusal that says why.
  */
-#[CoversNothing]
 final class InlineExportTest extends IntegrationTestCase
 {
     private const string XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

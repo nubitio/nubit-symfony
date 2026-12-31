@@ -13,7 +13,6 @@ use Nubit\Tests\Integration\Fixture\Entity\LedgerEntry;
 use Nubit\Tests\Integration\Fixture\Entity\TestUser;
 use Nubit\Tests\Integration\IntegrationTestCase;
 use OpenSpout\Reader\XLSX\Reader;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
@@ -27,7 +26,6 @@ use Symfony\Component\Filesystem\Filesystem;
  * The claim "memory stays flat" is worth measuring rather than asserting in a
  * comment, so this suite does.
  */
-#[CoversNothing]
 final class XlsxExportTest extends IntegrationTestCase
 {
     /**

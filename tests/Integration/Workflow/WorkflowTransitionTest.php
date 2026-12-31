@@ -10,7 +10,6 @@ use Nubit\Tests\Integration\Fixture\Entity\ScopedUser;
 use Nubit\Tests\Integration\Fixture\Entity\Shipment;
 use Nubit\Tests\Integration\IntegrationTestCase;
 use Nubit\WorkflowBundle\NubitWorkflowBundle;
-use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -23,7 +22,6 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
  * one place a caller could name a row `GET` would have hidden. These tests pin
  * that it refuses, alongside the state machine's own rules.
  */
-#[CoversNothing]
 final class WorkflowTransitionTest extends IntegrationTestCase
 {
     private const string PASSWORD = 'secret1234';

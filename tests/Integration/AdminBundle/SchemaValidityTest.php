@@ -10,7 +10,6 @@ use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\TenantBundle\Entity\Tenant;
 use Nubit\TenantBundle\NubitTenantBundle;
 use Nubit\Tests\Integration\IntegrationTestCase;
-use PHPUnit\Framework\Attributes\CoversNothing;
 
 /**
  * The mapping the bundles ship must describe a schema PostgreSQL will accept,
@@ -22,7 +21,6 @@ use PHPUnit\Framework\Attributes\CoversNothing;
  * inconsistent associations, and diffing a freshly created schema against the
  * metadata catches column definitions the database silently reshapes.
  */
-#[CoversNothing]
 final class SchemaValidityTest extends IntegrationTestCase
 {
     protected function setUp(): void
