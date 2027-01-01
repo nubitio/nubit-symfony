@@ -8,6 +8,7 @@ use Nubit\AdminBundle\Analytics\Entity\AnalyticsOutboxEntry;
 use Nubit\AdminBundle\Audit\Controller\AuditTrailController;
 use Nubit\AdminBundle\Audit\Entity\AuditLog;
 use Nubit\AdminBundle\Entity\RefreshToken;
+use Nubit\AdminBundle\Idempotency\Entity\IdempotencyKey;
 use Nubit\AdminBundle\Media\Controller\MediaUploadController;
 use Nubit\AdminBundle\Media\Entity\Media;
 use Nubit\AdminBundle\Notification\EmailNotificationChannel;
@@ -35,6 +36,7 @@ final class ModuleWiringTest extends IntegrationTestCase
         'media' => Media::class,
         'notification' => Notification::class,
         'analytics' => AnalyticsOutboxEntry::class,
+        'idempotency' => IdempotencyKey::class,
     ];
 
     /** @return iterable<string, array{string}> */

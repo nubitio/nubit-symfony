@@ -15,6 +15,7 @@ composer require nubitio/api-platform
 - **`TranslatedDocumentationNormalizer`** — translates `ApiProperty` description i18n keys into the Hydra/OpenAPI docs and forwards `x-crud` hints that `@nubitio/hydra` turns into field definitions.
 - **`ApiResponseListener`** — adds `X-Total-Count`, `X-Total-Pages`, `X-Current-Page` headers to collection responses.
 - **`ExceptionListener`** — maps `Nubit\Platform\Exception\*` to consistent JSON error responses (422 with violations for `ValidationException`, etc.).
+- **`IdempotencyListener`** — answers a repeated write that carries the same `Idempotency-Key` with the first answer instead of doing the work again. The protocol and `IdempotencyStoreInterface` live here; `nubitio/admin-bundle` wires it to the database (`nubit_admin.idempotency`).
 - **`BaseController`** — thin `AbstractController` with the `ApiResponse` envelope helpers.
 - **Entity traits** — `TimestampableTrait`, `SoftDeletableTrait`.
 

@@ -23,6 +23,7 @@ use Nubit\AdminBundle\Command\PurgeRefreshTokensCommand;
 use Nubit\AdminBundle\Command\SecurityAuditCommand;
 use Nubit\AdminBundle\Controller\ChangePasswordController;
 use Nubit\AdminBundle\Controller\DisabledModuleController;
+use Nubit\AdminBundle\Controller\DisabledModuleListener;
 use Nubit\AdminBundle\Controller\LoginController;
 use Nubit\AdminBundle\Controller\LogoutController;
 use Nubit\AdminBundle\Controller\MeController;
@@ -32,10 +33,13 @@ use Nubit\AdminBundle\DependencyInjection\AuditModule;
 use Nubit\AdminBundle\DependencyInjection\AuthorizationModule;
 use Nubit\AdminBundle\DependencyInjection\BackupModule;
 use Nubit\AdminBundle\DependencyInjection\BundleConfig;
+use Nubit\AdminBundle\DependencyInjection\ClientTelemetryModule;
 use Nubit\AdminBundle\DependencyInjection\Compiler\RemoveEmailChannelWithoutMailerPass;
 use Nubit\AdminBundle\DependencyInjection\Compiler\ResolveApproximateCounterConnectionPass;
+use Nubit\AdminBundle\DependencyInjection\DeviceAttestationModule;
 use Nubit\AdminBundle\DependencyInjection\DocumentModule;
 use Nubit\AdminBundle\DependencyInjection\ExportModule;
+use Nubit\AdminBundle\DependencyInjection\IdempotencyModule;
 use Nubit\AdminBundle\DependencyInjection\IdentityModule;
 use Nubit\AdminBundle\DependencyInjection\ImportModule;
 use Nubit\AdminBundle\DependencyInjection\MediaModule;
@@ -43,6 +47,7 @@ use Nubit\AdminBundle\DependencyInjection\MercureModule;
 use Nubit\AdminBundle\DependencyInjection\NotificationModule;
 use Nubit\AdminBundle\DependencyInjection\ObservabilityModule;
 use Nubit\AdminBundle\DependencyInjection\OidcModule;
+use Nubit\AdminBundle\DependencyInjection\PushDevicesModule;
 use Nubit\AdminBundle\DependencyInjection\RuntimeConfigModule;
 use Nubit\AdminBundle\EmbeddedLines\Controller\EmbeddedLinesController;
 use Nubit\AdminBundle\EmbeddedLines\EmbeddedLinesRegistry;
@@ -706,6 +711,172 @@ final class NubitAdminBundle extends AbstractBundle
             ->end()
             ->end()
             ->end()
+            ->arrayNode('idempotency')
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->booleanNode('enabled')
+            ->info(
+                'Answer a repeated write that carries the same Idempotency-Key with the first answer instead of doing it again. Adds the nubit_idempotency_key table. See IdempotencyListener for what is and is not kept.',
+            )
+            ->defaultFalse()
+            ->end()
+            ->integerNode('ttl_seconds')
+            ->info('How long a key is remembered. A client that retries later than this does the work again.')
+            ->min(60)
+            ->defaultValue(86400)
+            ->end()
+            ->integerNode('lock_seconds')
+            ->info(
+                'How long a request is trusted to still be running before a retry with its key takes over. Keep it above the longest a request may take.',
+            )
+            ->min(1)
+            ->defaultValue(60)
+            ->end()
+            ->integerNode('max_body_bytes')
+            ->info('An answer larger than this is not kept: a retry of that request runs again.')
+            ->min(0)
+            ->defaultValue(1048576)
+            ->end()
+            ->end()
+            ->end()
+            ->arrayNode('device_attestation')
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->booleanNode('enabled')
+            ->info(
+                'Issue single-use nonces at POST /api/auth/attestation-nonce and look at what a phone attests when it signs in. See DeviceAttestationListener for what this does and does not prove.',
+            )
+            ->defaultFalse()
+            ->end()
+            ->enumNode('mode')
+            ->info('report: log what is not trusted and let the sign-in go on. enforce: refuse it.')
+            ->values(['report', 'enforce'])
+            ->defaultValue('report')
+            ->end()
+            ->arrayNode('platforms')
+            ->info('The X-Client-Type values that are asked for a statement.')
+            ->scalarPrototype()
+            ->end()
+            ->defaultValue(['android'])
+            ->end()
+            ->integerNode('nonce_ttl_seconds')
+            ->min(30)
+            ->defaultValue(120)
+            ->end()
+            ->integerNode('nonce_requests_per_minute')
+            ->info('Per IP address. 0 disables the limit.')
+            ->min(0)
+            ->defaultValue(30)
+            ->end()
+            ->arrayNode('android')
+            ->info(
+                'Android Key Attestation, verified with the takya CLI. Leave packages and cert_sha256 empty to alias your own DeviceAttestationVerifierInterface.',
+            )
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->arrayNode('packages')
+            ->scalarPrototype()
+            ->end()
+            ->end()
+            ->arrayNode('cert_sha256')
+            ->info('SHA-256 of the certificates the app is signed with (for Play, the app signing key), in hex.')
+            ->scalarPrototype()
+            ->end()
+            ->end()
+            ->enumNode('min_security_level')
+            ->values(['strongbox', 'tee', 'software'])
+            ->defaultValue('tee')
+            ->end()
+            ->scalarNode('takya_binary')
+            ->defaultValue('takya')
+            ->end()
+            ->scalarNode('revocation_list')
+            ->info(
+                'Path to a copy of https://android.googleapis.com/attestation/status, refreshed by the application. Null skips the revocation check.',
+            )
+            ->defaultNull()
+            ->end()
+            ->booleanNode('allow_unlocked')
+            ->defaultFalse()
+            ->end()
+            ->floatNode('timeout_seconds')
+            ->min(0.5)
+            ->defaultValue(10.0)
+            ->end()
+            ->end()
+            ->end()
+            ->end()
+            ->end()
+            ->arrayNode('client_telemetry')
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->booleanNode('enabled')
+            ->info(
+                'Accept OTLP/JSON traces and logs from the apps at POST /api/telemetry/v1/{traces,logs}, for signed-in users only, and hand them to ClientTelemetrySinkInterface.',
+            )
+            ->defaultFalse()
+            ->end()
+            ->scalarNode('endpoint')
+            ->info(
+                'OTLP/HTTP collector to forward to, without the signal path (e.g. http://otel-collector:4318). Null: alias your own ClientTelemetrySinkInterface.',
+            )
+            ->defaultNull()
+            ->end()
+            ->arrayNode('headers')
+            ->info('Headers the collector asks for, such as its API key.')
+            ->useAttributeAsKey('name')
+            ->scalarPrototype()
+            ->end()
+            ->end()
+            ->floatNode('timeout_seconds')
+            ->info('How long the collector may take. The app is waiting, and telemetry is not worth a slow request.')
+            ->min(0.1)
+            ->defaultValue(3.0)
+            ->end()
+            ->integerNode('max_body_bytes')
+            ->min(1024)
+            ->defaultValue(262144)
+            ->end()
+            ->integerNode('max_records')
+            ->info('Spans or log records accepted in one request.')
+            ->min(1)
+            ->defaultValue(512)
+            ->end()
+            ->integerNode('max_requests_per_minute')
+            ->info('Per signed-in user. 0 disables the limit.')
+            ->min(0)
+            ->defaultValue(60)
+            ->end()
+            ->booleanNode('identify_users')
+            ->info(
+                'Stamp every resource with enduser.id (the user identifier, often an email). Off: telemetry says which tenant, not which person.',
+            )
+            ->defaultFalse()
+            ->end()
+            ->end()
+            ->end()
+            ->arrayNode('push_devices')
+            ->addDefaultsIfNotSet()
+            ->children()
+            ->booleanNode('enabled')
+            ->info(
+                'Let the apps register where to notify the signed-in user (POST /api/push-devices, DELETE /api/push-devices/{installationId}). Adds the nubit_push_device table; sending is the application\'s.',
+            )
+            ->defaultFalse()
+            ->end()
+            ->arrayNode('providers')
+            ->info('The providers the application can send through.')
+            ->scalarPrototype()
+            ->end()
+            ->defaultValue(['fcm', 'apns'])
+            ->end()
+            ->integerNode('retention_days')
+            ->info('nubit:push-devices:purge removes devices that have not registered for this long.')
+            ->min(1)
+            ->defaultValue(270)
+            ->end()
+            ->end()
+            ->end()
             ->booleanNode('runtime_config')
             ->info('Expose GET /api/runtime-config (opt-in; payload from RuntimeConfigProviderInterface).')
             ->defaultFalse()
@@ -935,6 +1106,58 @@ final class NubitAdminBundle extends AbstractBundle
             BackupModule::load($backupConfig, $services);
         }
 
+        /** @var array{enabled: bool, ttl_seconds: int, lock_seconds: int, max_body_bytes: int} $idempotencyConfig */
+        $idempotencyConfig = $config['idempotency'];
+        if ($idempotencyConfig['enabled']) {
+            IdempotencyModule::load($idempotencyConfig, $services);
+        }
+
+        /**
+         * @var array{
+         *     enabled: bool,
+         *     endpoint: ?string,
+         *     headers: array<string, string>,
+         *     timeout_seconds: float|int,
+         *     max_body_bytes: int,
+         *     max_records: int,
+         *     max_requests_per_minute: int,
+         *     identify_users: bool,
+         * } $clientTelemetryConfig
+         */
+        $clientTelemetryConfig = $config['client_telemetry'];
+
+        /**
+         * @var array{
+         *     enabled: bool,
+         *     mode: string,
+         *     platforms: list<string>,
+         *     nonce_ttl_seconds: int,
+         *     nonce_requests_per_minute: int,
+         *     android: array{
+         *         packages: list<string>,
+         *         cert_sha256: list<string>,
+         *         min_security_level: string,
+         *         takya_binary: string,
+         *         revocation_list: ?string,
+         *         allow_unlocked: bool,
+         *         timeout_seconds: float|int,
+         *     },
+         * } $deviceAttestationConfig
+         */
+        $deviceAttestationConfig = $config['device_attestation'];
+        if ($deviceAttestationConfig['enabled']) {
+            DeviceAttestationModule::load($deviceAttestationConfig, $services);
+        }
+        if ($clientTelemetryConfig['enabled']) {
+            ClientTelemetryModule::load($clientTelemetryConfig, $services);
+        }
+
+        /** @var array{enabled: bool, providers: list<string>, retention_days: int} $pushDevicesConfig */
+        $pushDevicesConfig = $config['push_devices'];
+        if ($pushDevicesConfig['enabled']) {
+            PushDevicesModule::load($pushDevicesConfig, $services);
+        }
+
         /** @var bool $runtimeConfig */
         $runtimeConfig = $config['runtime_config'];
         RuntimeConfigModule::load($runtimeConfig, $configurator, $services);
@@ -972,6 +1195,7 @@ final class NubitAdminBundle extends AbstractBundle
         $services->set(PrivilegedAccess::class);
 
         self::stubDisabledModuleControllers($services, $config);
+        $services->set(DisabledModuleListener::class);
 
         $services->set(EmbeddedLinesRegistry::class);
         $services->set(EmbeddedLinesRowSerializer::class);
@@ -1051,6 +1275,8 @@ final class NubitAdminBundle extends AbstractBundle
         ImportModule::prepend($container);
         MediaModule::prepend($container);
         AuditModule::prepend($container);
+        IdempotencyModule::prepend($container);
+        PushDevicesModule::prepend($container);
         NotificationModule::prependInApp($container);
         AnalyticsModule::prepend($container);
 
@@ -1131,6 +1357,9 @@ final class NubitAdminBundle extends AbstractBundle
             'media' => (bool) ($config['media']['enabled'] ?? false),
             'oidc' => (bool) ($config['oidc']['enabled'] ?? false),
             'audit' => (bool) ($config['audit']['enabled'] ?? false),
+            'client_telemetry' => (bool) ($config['client_telemetry']['enabled'] ?? false),
+            'device_attestation' => (bool) ($config['device_attestation']['enabled'] ?? false),
+            'push_devices' => (bool) ($config['push_devices']['enabled'] ?? false),
             'export_queued' =>
                 (bool) ($config['export']['enabled'] ?? false) && (bool) ($config['export']['queued'] ?? false),
         ];

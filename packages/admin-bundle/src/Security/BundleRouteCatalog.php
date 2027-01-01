@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Nubit\AdminBundle\Security;
 
 use Nubit\AdminBundle\Audit\Controller\AuditTrailController;
+use Nubit\AdminBundle\Auth\Attestation\AttestationNonceController;
 use Nubit\AdminBundle\Auth\Oidc\Controller\OidcCallbackController;
 use Nubit\AdminBundle\Auth\Oidc\Controller\OidcRedirectController;
+use Nubit\AdminBundle\ClientTelemetry\Controller\ClientTelemetryController;
 use Nubit\AdminBundle\Document\Controller\DocumentHistoryController;
 use Nubit\AdminBundle\Document\Controller\DownloadDocumentController;
 use Nubit\AdminBundle\Document\Controller\IssueDocumentController;
@@ -15,6 +17,7 @@ use Nubit\AdminBundle\Identity\Controller\IdentityController;
 use Nubit\AdminBundle\Import\Controller\ImportController;
 use Nubit\AdminBundle\Media\Controller\MediaFileController;
 use Nubit\AdminBundle\Media\Controller\MediaUploadController;
+use Nubit\AdminBundle\Push\Controller\PushDeviceController;
 
 /**
  * Bundle routes that are not API Platform operations.
@@ -45,6 +48,9 @@ final class BundleRouteCatalog
             'media' => [MediaUploadController::class, MediaFileController::class],
             'oidc' => [OidcRedirectController::class, OidcCallbackController::class],
             'audit' => [AuditTrailController::class],
+            'client_telemetry' => [ClientTelemetryController::class],
+            'device_attestation' => [AttestationNonceController::class],
+            'push_devices' => [PushDeviceController::class],
             'export_queued' => [ExportJobController::class],
         ];
     }
@@ -151,6 +157,34 @@ final class BundleRouteCatalog
                 'path' => '/api/auth/sessions/{id}',
                 'gate' => 'authenticated self',
                 'module' => 'identity',
+            ],
+            [
+                'name' => 'nubit_admin_client_telemetry_traces',
+                'method' => 'POST',
+                'path' => '/api/telemetry/v1/traces',
+                'gate' => 'ROLE_USER (rate-limited per user)',
+                'module' => 'client_telemetry',
+            ],
+            [
+                'name' => 'nubit_admin_client_telemetry_logs',
+                'method' => 'POST',
+                'path' => '/api/telemetry/v1/logs',
+                'gate' => 'ROLE_USER (rate-limited per user)',
+                'module' => 'client_telemetry',
+            ],
+            [
+                'name' => 'nubit_admin_push_device_register',
+                'method' => 'POST',
+                'path' => '/api/push-devices',
+                'gate' => 'authenticated self',
+                'module' => 'push_devices',
+            ],
+            [
+                'name' => 'nubit_admin_push_device_forget',
+                'method' => 'DELETE',
+                'path' => '/api/push-devices/{installationId}',
+                'gate' => 'authenticated self',
+                'module' => 'push_devices',
             ],
         ];
     }

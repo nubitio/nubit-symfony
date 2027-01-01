@@ -35,6 +35,7 @@ final class SchemaValidityTest extends IntegrationTestCase
                     'media' => ['enabled' => true],
                     'notification' => ['enabled' => true, 'in_app' => ['enabled' => true]],
                     'analytics' => ['enabled' => true],
+                    'idempotency' => ['enabled' => true],
                 ],
                 'nubit_tenant' => [
                     'enabled' => true,
