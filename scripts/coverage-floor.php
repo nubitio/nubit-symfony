@@ -16,10 +16,10 @@ declare(strict_types=1);
  * says a third of the code is tested when four fifths is.
  */
 
-const TOTAL_FLOOR = 82.0;
+const TOTAL_FLOOR = 83.5;
 
 const PACKAGE_FLOORS = [
-    'admin-bundle' => 82.0,
+    'admin-bundle' => 84.0,
     'api-platform' => 76.0,
     'platform' => 84.0,
     'sequence-bundle' => 81.0,

@@ -12,14 +12,16 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 /**
  * Reads the first worksheet of an XLSX file.
  *
- * Read-only mode is not an optimisation here, it is the difference between
- * working and not: PhpSpreadsheet's full model holds styles and formulas for
- * every cell, and a customer's real product export is exactly the file that
- * exhausts memory.
- *
  * Dates are converted back to text rather than handed over as Excel serial
  * numbers. A date column read raw arrives as 45000, and every row fails
  * validation for a reason nobody reading the report could guess.
+ *
+ * That is why the cell formats are read: only its format tells a date from a
+ * number. PhpSpreadsheet's "data only" mode drops them and would be no lighter
+ * (the same 294 MB for 50 000 rows of ten columns, measured with 5.8); what
+ * weighs is the cells themselves, so empty ones are not read.
+ *
+ * A cell with a formula gives the result Excel saved with it, not the formula.
  */
 final class XlsxRowReader implements RowReaderInterface
 {
@@ -95,7 +97,7 @@ final class XlsxRowReader implements RowReaderInterface
     private function cellText(\PhpOffice\PhpSpreadsheet\Cell\Cell $cell): string
     {
         /** @var mixed $value */
-        $value = $cell->getValue();
+        $value = $cell->isFormula() ? $cell->getOldCalculatedValue() : $cell->getValue();
 
         if (null === $value) {
             return '';
@@ -120,7 +122,6 @@ final class XlsxRowReader implements RowReaderInterface
             throw new ServiceException('The file is not a spreadsheet this importer can read.', previous: $exception);
         }
 
-        $reader->setReadDataOnly(true);
         $reader->setReadEmptyCells(false);
 
         return $reader;
