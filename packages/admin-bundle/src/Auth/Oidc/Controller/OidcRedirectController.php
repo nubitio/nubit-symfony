@@ -10,6 +10,8 @@ use Nubit\AdminBundle\Auth\Oidc\OidcFlowState;
 use Nubit\AdminBundle\Auth\Oidc\OidcFlowStateCodec;
 use Nubit\AdminBundle\Auth\Oidc\OidcProviderRegistry;
 use Nubit\AdminBundle\Auth\Oidc\Pkce;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +26,7 @@ final readonly class OidcRedirectController
         private OidcDiscoveryClient $discoveryClient,
         private OidcFlowStateCodec $flowStateCodec,
         private CookieFactory $cookieFactory,
+        private LoggerInterface $logger = new NullLogger(),
     ) {}
 
     public function __invoke(string $provider): Response
@@ -33,7 +36,19 @@ final readonly class OidcRedirectController
             return new Response('Unknown OIDC provider.', Response::HTTP_NOT_FOUND);
         }
 
-        $discovery = $this->discoveryClient->discover($config->issuer);
+        try {
+            $discovery = $this->discoveryClient->discover($config->issuer);
+        } catch (\Throwable $failure) {
+            // This is a full page load: with the provider down the person would be left on an error page.
+            // Send them back to the app the way a failed callback does.
+            $this->logger->warning('OIDC provider configuration could not be read', [
+                'provider' => $config->name,
+                'exception' => $failure->getMessage(),
+            ]);
+            $target = $config->postLoginRedirectUri;
+
+            return new RedirectResponse($target . (str_contains($target, '?') ? '&' : '?') . 'error=oidc_failed');
+        }
 
         $state = bin2hex(random_bytes(16));
         $nonce = bin2hex(random_bytes(16));

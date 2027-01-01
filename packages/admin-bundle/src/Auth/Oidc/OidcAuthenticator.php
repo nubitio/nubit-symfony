@@ -90,7 +90,13 @@ class OidcAuthenticator extends AbstractAuthenticator
             );
         }
 
-        $discovery = $this->discoveryClient->discover($config->issuer);
+        try {
+            $discovery = $this->discoveryClient->discover($config->issuer);
+        } catch (Throwable $e) {
+            // The person is coming back from the provider in a full page load. Anything that is not an
+            // authentication failure would leave them on an error page instead of back in the app.
+            throw new OidcAuthenticationException('Could not read the OIDC provider configuration.', previous: $e);
+        }
         $idToken = $this->exchangeCodeForIdToken($config, $discovery, $code, $flowState->codeVerifier);
         $claims = $this->idTokenVerifier->verify($idToken, $config, $discovery, $flowState->nonce);
         $user = $this->userResolver->resolve($claims, $config);
@@ -156,10 +162,11 @@ class OidcAuthenticator extends AbstractAuthenticator
     #[Override]
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
+        // getAttribute() throws for an attribute that is not there, and this has to end in a redirect.
         /** @var mixed $tokenPair */
-        $tokenPair = $token->getAttribute('tokenPair');
+        $tokenPair = $token->hasAttribute('tokenPair') ? $token->getAttribute('tokenPair') : null;
         /** @var mixed $provider */
-        $provider = $token->getAttribute('oidc_provider');
+        $provider = $token->hasAttribute('oidc_provider') ? $token->getAttribute('oidc_provider') : null;
         if (!$tokenPair instanceof TokenPair || !$provider instanceof OidcProviderConfig) {
             return $this->failureRedirect($request, 'internal_error');
         }
