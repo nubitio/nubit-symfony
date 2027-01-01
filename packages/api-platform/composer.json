@@ -22,6 +22,7 @@
         "doctrine/persistence": "^4.0",
         "nubitio/platform": "^1.0",
         "php": ">=8.4",
+        "psr/clock": "^1.0",
         "psr/log": "^3.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/event-dispatcher": "^7.4 || ^8.0",

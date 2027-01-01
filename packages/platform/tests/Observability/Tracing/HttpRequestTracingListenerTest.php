@@ -10,10 +10,13 @@ use Nubit\Platform\Observability\Tracing\TraceAttributeSanitizer;
 use Nubit\Platform\Privacy\DataRedactor;
 use Nubit\Platform\Tenant\Context\TenantContext;
 use OpenTelemetry\API\Metrics\Noop\NoopMeter;
+use OpenTelemetry\API\Trace\Propagation\TraceContextPropagator;
+use OpenTelemetry\API\Trace\Span;
 use OpenTelemetry\API\Trace\SpanBuilderInterface;
 use OpenTelemetry\API\Trace\SpanInterface;
 use OpenTelemetry\API\Trace\TracerInterface;
 use OpenTelemetry\Context\Context;
+use OpenTelemetry\Context\ContextInterface;
 use OpenTelemetry\Context\Propagation\TextMapPropagatorInterface;
 use OpenTelemetry\Context\ScopeInterface;
 use PHPUnit\Framework\TestCase;
@@ -83,6 +86,56 @@ final class HttpRequestTracingListenerTest extends TestCase
                 new RuntimeException('card=4111111111111111'),
             ),
         );
+    }
+
+    public function testTheRequestJoinsTheTraceOfWhoeverCalled(): void
+    {
+        $span = $this->createStub(SpanInterface::class);
+        $span->method('activate')->willReturn($this->createStub(ScopeInterface::class));
+        $parent = null;
+        $builder = $this->createMock(SpanBuilderInterface::class);
+        $builder
+            ->expects(self::once())
+            ->method('setParent')
+            ->willReturnCallback(static function (ContextInterface|false|null $context) use (
+                &$parent,
+                $builder,
+            ): SpanBuilderInterface {
+                $parent = $context;
+
+                return $builder;
+            });
+        $builder->method('setSpanKind')->willReturnSelf();
+        $builder->method('setAttributes')->willReturnSelf();
+        $builder->method('startSpan')->willReturn($span);
+        $tracer = $this->createStub(TracerInterface::class);
+        $tracer->method('isEnabled')->willReturn(true);
+        $tracer->method('spanBuilder')->willReturn($builder);
+        // The W3C propagator itself, not a stand-in: what a phone or a browser sends is what is read here.
+        $listener = new HttpRequestTracingListener(
+            $tracer,
+            new TenantContext(),
+            new TraceAttributeSanitizer(new DataRedactor()),
+            new OperationalMetrics(new NoopMeter()),
+            TraceContextPropagator::getInstance(),
+        );
+        $request = Request::create('/api/products', 'GET');
+        $request->headers->set('traceparent', '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+
+        $listener->onRequest(
+            new RequestEvent(
+                $this->createStub(HttpKernelInterface::class),
+                $request,
+                HttpKernelInterface::MAIN_REQUEST,
+            ),
+        );
+
+        self::assertInstanceOf(ContextInterface::class, $parent);
+        $caller = Span::fromContext($parent)->getContext();
+        self::assertSame('4bf92f3577b34da6a3ce929d0e0e4736', $caller->getTraceId());
+        self::assertSame('00f067aa0ba902b7', $caller->getSpanId());
+        self::assertTrue($caller->isRemote());
+        self::assertTrue($caller->isSampled());
     }
 
     private function listener(SpanInterface $span): HttpRequestTracingListener

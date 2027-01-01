@@ -18,6 +18,9 @@ use Nubit\AdminBundle\Controller\MeController;
 use Nubit\AdminBundle\Controller\RefreshController;
 use Nubit\AdminBundle\Controller\RuntimeConfigController;
 use Nubit\AdminBundle\Audit\Controller\AuditTrailController;
+use Nubit\AdminBundle\Auth\Attestation\AttestationNonceController;
+use Nubit\AdminBundle\ClientTelemetry\Controller\ClientTelemetryController;
+use Nubit\AdminBundle\Push\Controller\PushDeviceController;
 use Nubit\AdminBundle\Media\Controller\MediaFileController;
 use Nubit\AdminBundle\Media\Controller\MediaUploadController;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
@@ -47,6 +50,30 @@ return static function (RoutingConfigurator $routes): void {
     $routes->add('nubit_admin_runtime_config', '/api/runtime-config')
         ->controller(RuntimeConfigController::class)
         ->methods(['GET']);
+
+    // The value a phone attests before it signs in (only functional with nubit_admin.device_attestation.enabled).
+    // Public: give it PUBLIC_ACCESS in the firewall next to the login route.
+    $routes->add('nubit_admin_auth_attestation_nonce', '/api/auth/attestation-nonce')
+        ->controller(AttestationNonceController::class)
+        ->methods(['POST']);
+
+    // Telemetry sent by the apps (only functional with nubit_admin.client_telemetry.enabled).
+    $routes->add('nubit_admin_client_telemetry_traces', '/api/telemetry/v1/traces')
+        ->controller([ClientTelemetryController::class, 'traces'])
+        ->methods(['POST']);
+
+    $routes->add('nubit_admin_client_telemetry_logs', '/api/telemetry/v1/logs')
+        ->controller([ClientTelemetryController::class, 'logs'])
+        ->methods(['POST']);
+
+    // Where to notify the signed-in user (only functional with nubit_admin.push_devices.enabled).
+    $routes->add('nubit_admin_push_device_register', '/api/push-devices')
+        ->controller([PushDeviceController::class, 'register'])
+        ->methods(['POST']);
+
+    $routes->add('nubit_admin_push_device_forget', '/api/push-devices/{installationId}')
+        ->controller([PushDeviceController::class, 'forget'])
+        ->methods(['DELETE']);
 
     // Issued documents (only functional with nubit_admin.documents.enabled).
     // The history route is declared before the download route so

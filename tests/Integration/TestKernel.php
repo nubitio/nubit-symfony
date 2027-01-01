@@ -8,12 +8,16 @@ use ApiPlatform\Symfony\Bundle\ApiPlatformBundle;
 use Composer\InstalledVersions;
 use Composer\Semver\VersionParser;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Nubit\AdminBundle\Auth\Attestation\DeviceAttestationVerifierInterface;
+use Nubit\AdminBundle\ClientTelemetry\ClientTelemetrySinkInterface;
 use Nubit\AdminBundle\NubitAdminBundle;
 use Nubit\ApiPlatform\Document\DocumentRendererInterface;
+use Nubit\Tests\Integration\Fixture\Attestation\ScriptedAttestationVerifier;
 use Nubit\Tests\Integration\Fixture\Controller\ScopedFindController;
 use Nubit\Tests\Integration\Fixture\Controller\TestQueryController;
 use Nubit\Tests\Integration\Fixture\Document\InvoiceTemplate;
 use Nubit\Tests\Integration\Fixture\Document\RecordingRenderer;
+use Nubit\Tests\Integration\Fixture\Telemetry\RecordingTelemetrySink;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
@@ -192,6 +196,15 @@ final class TestKernel extends Kernel
         $services->set(InvoiceTemplate::class)->autowire()->public()->tag('nubit.admin.document_template');
         $services->set(RecordingRenderer::class)->public();
         $services->alias(DocumentRendererInterface::class, RecordingRenderer::class)->public();
+
+        // The collector the apps' telemetry is forwarded to. Replaced for the same reason as the renderer: what is
+        // under test is the door, not the network behind it.
+        $services->set(RecordingTelemetrySink::class)->public();
+        $services->alias(ClientTelemetrySinkInterface::class, RecordingTelemetrySink::class)->public();
+
+        // The verifier of what a phone attests: the real one runs a binary against a chain only a phone can make.
+        $services->set(ScriptedAttestationVerifier::class)->public();
+        $services->alias(DeviceAttestationVerifierInterface::class, ScriptedAttestationVerifier::class)->public();
     }
 
     protected function configureRoutes(RoutingConfigurator $routes): void

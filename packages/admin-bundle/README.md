@@ -697,6 +697,147 @@ On the React side, `useRuntimeConfig()` from `@nubitio/react-admin` fetches the 
 (`RuntimeConfig` is `Record<string, unknown>` — type it per app). Disabled by default so
 internal skeletons work with zero config.
 
+## Mobile apps: push devices, attestation and telemetry (opt-in)
+
+Routes only a phone calls. They follow the contract of
+[`nubit-mobile`](https://github.com/nubitio/nubit-mobile) (`push`, `network` and `telemetry-otlp`), and all are off by default.
+
+```yaml
+# config/packages/nubit_admin.yaml
+nubit_admin:
+    push_devices:
+        enabled: true
+    client_telemetry:
+        enabled: true
+        endpoint: 'http://otel-collector:4318'
+        headers: { 'X-Api-Key': '%env(OTEL_API_KEY)%' }
+```
+
+### Push devices
+
+`POST /api/push-devices` registers where to notify the signed-in user; `DELETE /api/push-devices/{installationId}`
+forgets it when they sign out. Both answer `204` and are safe to repeat. Enabling it adds the
+`nubit_push_device` table (generate a migration).
+
+```json
+{ "installationId": "3f2c…", "token": "…", "provider": "fcm", "platform": "android", "app": "com.example.app" }
+```
+
+The bundle keeps the list; **sending is yours**. Ask `PushDeviceRegistry` whom to send to and tell it
+when the provider reports a dead token:
+
+```php
+foreach ($this->devices->devicesOf($user->getUserIdentifier(), app: 'com.example.app') as $device) {
+    $sent = $this->fcm->send($device->getToken(), $message);
+    if ($sent->tokenIsUnregistered()) {
+        $this->devices->forgetToken($device->getProvider(), $device->getToken());
+    }
+}
+```
+
+- An installation belongs to one user at a time: the next person who signs in on that phone takes it over.
+- A token belongs to one installation: registering it again elsewhere removes the older row.
+- A user can only forget their own installation, and no route lists devices or returns a token.
+- **Known limit:** someone who signs out with no connection stays registered until the phone registers again,
+  the provider reports the token dead, or `bin/console nubit:push-devices:purge` removes it for not having
+  registered in `retention_days` (schedule it daily).
+
+### Device attestation at sign-in
+
+Lets the server ask a phone to prove it is the real app on a real device before a password sign-in.
+The app asks for a single-use nonce, has the platform sign it, and sends the statement with the credentials:
+
+```
+POST /api/auth/attestation-nonce        → { "nonce": "9f…", "expiresIn": 120 }
+POST /api/auth/login                     { "username": "…", "password": "…",
+                                           "attestation": { "nonce": "9f…", "platform": "android", "statement": "<PEM chain>" } }
+```
+
+```yaml
+nubit_admin:
+    device_attestation:
+        enabled: true
+        mode: report                      # start here; switch to enforce once the logs are clean
+        android:
+            packages: ['com.example.app']
+            cert_sha256: ['%env(APP_SIGNING_CERT_SHA256)%']
+```
+
+```yaml
+# config/packages/security.yaml — the nonce is asked for before anybody is signed in
+access_control:
+    - { path: ^/api/auth/attestation-nonce$, roles: PUBLIC_ACCESS }
+```
+
+Android statements are Key Attestation certificate chains, verified by the
+[`takya`](https://github.com/nubitio/takya) CLI (`takya verify-attestation`), which must be installed on the server.
+For another verifier or platform, leave `android.packages` empty and alias your own
+`DeviceAttestationVerifierInterface`.
+
+- `report` logs every sign-in whose phone is not trusted (with the verifier's findings) and lets it through;
+  `enforce` answers `401` with `Device attestation failed.`. Either way the verdict is on the request as the
+  `_nubit_device_attestation` attribute.
+- A nonce is good once and for `nonce_ttl_seconds`. It lives in `cache.app`, which therefore has to be shared by
+  every server behind the login.
+- It is checked before the password, so a refused phone learns nothing about the password.
+- **What it does not do:** it only applies to sign-ins that declare one of `platforms` in `X-Client-Type`. A
+  client that declares nothing is treated as the web. `enforce` stops a repackaged or instrumented app; refusing
+  everything that is not the app is a decision for your application. Refresh and bearer requests are not attested.
+- Without `android.revocation_list` (a copy of Google's attestation status list that you keep fresh) revoked
+  keys are not detected.
+
+### Telemetry from the apps
+
+`POST /api/telemetry/v1/traces` and `/api/telemetry/v1/logs` take OTLP/JSON from a signed-in app and forward it to
+your collector, so the collector's address and credentials never ship inside an app. Needs `symfony/http-client`.
+
+- Every resource is stamped with `nubit.telemetry.source = client` and, when there is one, `tenant.id` — from the
+  session, replacing whatever the app sent under those names. `enduser.id` is added only with `identify_users: true`.
+- Limits: `max_body_bytes`, `max_records` per request and `max_requests_per_minute` per user (`413`, `413`, `429`).
+- A collector that is down answers the app `503` with `Retry-After` and logs a warning; it is never a `500`.
+- To keep the telemetry somewhere else, leave `endpoint` unset and alias your own `ClientTelemetrySinkInterface`.
+
+## Idempotent writes (`Idempotency-Key`, opt-in)
+
+A client that never got the answer to a `POST` cannot know whether the write happened, so it sends it
+again — and without this, "again" is a second sale. Mobile apps that queue writes offline send every
+one of them with an `Idempotency-Key` header for that reason.
+
+```yaml
+# config/packages/nubit_admin.yaml
+nubit_admin:
+    idempotency:
+        enabled: true
+```
+
+Then generate a Doctrine migration (it adds `nubit_idempotency_key`) and schedule
+`bin/console nubit:idempotency:purge` daily.
+
+What a client gets, for `POST`, `PUT`, `PATCH` and `DELETE` requests of a signed-in user:
+
+| Situation | Answer |
+|---|---|
+| First request with a key | Handled as usual. A 2xx answer is kept for `ttl_seconds`. |
+| Same key, same request, already answered | The first answer again (status, body, `Content-Type`, `Location`, `ETag`) plus `Idempotency-Replayed: true`. Nothing runs. |
+| Same key, same request, first one still running | `409` with `Retry-After`. |
+| Same key, different body or query | `422` (`/errors/idempotency-key-reused`). |
+| Key that is not 1–255 printable ASCII characters | `400`. |
+
+What it does not do, on purpose:
+
+- **Only a 2xx is kept.** A request that was refused (validation, permission, conflict, a 5xx) frees
+  its key, so the retry runs again and can succeed.
+- **A key is private** to one user, one host, one method and one path. The same key from another user
+  or on another tenant subdomain is a different key. Requests without a signed-in user are left alone.
+- **An answer that cannot be kept is not kept**: streamed and file responses, and bodies over
+  `max_body_bytes`. A retry of those runs again.
+- **A request that never answers** (a worker killed mid-request) holds its key for `lock_seconds`;
+  after that the retry takes over. Keep it above your longest request.
+
+The table lives in the application's database; with a database or a schema per tenant, in each
+tenant's. The store is `IdempotencyStoreInterface` (`nubitio/api-platform`): alias your own
+implementation to keep the keys elsewhere.
+
 ## Configuration (defaults shown)
 
 ```yaml
@@ -785,6 +926,38 @@ nubit_admin:
             local_directory: '%kernel.project_dir%/var/backups'
         pg_dump_binary: pg_dump
         timeout_seconds: 300
+    push_devices:
+        enabled: false                # true → POST /api/push-devices, DELETE /api/push-devices/{installationId}
+        providers: [fcm, apns]        # what the application can send through
+        retention_days: 270           # nubit:push-devices:purge
+    device_attestation:
+        enabled: false                # true → POST /api/auth/attestation-nonce + check at sign-in
+        mode: report                  # report | enforce
+        platforms: [android]          # X-Client-Type values that are asked for a statement
+        nonce_ttl_seconds: 120
+        nonce_requests_per_minute: 30 # per IP; 0 disables
+        android:
+            packages: []              # with cert_sha256: verify with the takya CLI
+            cert_sha256: []
+            min_security_level: tee   # strongbox | tee | software
+            takya_binary: takya
+            revocation_list: null     # path to a copy of Google's attestation status list
+            allow_unlocked: false
+            timeout_seconds: 10.0
+    client_telemetry:
+        enabled: false                # true → POST /api/telemetry/v1/{traces,logs}
+        endpoint: null                # OTLP/HTTP collector; null → alias ClientTelemetrySinkInterface
+        headers: {}
+        timeout_seconds: 3.0
+        max_body_bytes: 262144
+        max_records: 512
+        max_requests_per_minute: 60   # per user; 0 disables
+        identify_users: false         # true → stamp enduser.id
+    idempotency:
+        enabled: false                # true → Idempotency-Key on writes (see above)
+        ttl_seconds: 86400            # how long an answer is kept
+        lock_seconds: 60              # how long a running request holds its key
+        max_body_bytes: 1048576       # larger answers are not kept
     runtime_config: false             # true → GET /api/runtime-config
     soft_delete: true                 # nubit_soft_delete Doctrine filter
     single_tenant_defaults: true
