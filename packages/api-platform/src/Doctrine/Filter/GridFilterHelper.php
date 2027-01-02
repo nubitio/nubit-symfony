@@ -50,14 +50,25 @@ final class GridFilterHelper
         return 'isnull' === $op || 'isnotnull' === $op;
     }
 
-    /** Maps a grid operator to its DQL operator. */
+    /**
+     * Maps a grid operator to its DQL operator.
+     *
+     * The result is written into the DQL text, so an operator outside the list is refused, never passed through.
+     *
+     * @throws ServiceException when the operator is not one of {@see self::OPERATORS}: client input, answered as a 400.
+     */
     public static function dqlOperator(string $op): string
     {
+        if (!self::isOperator($op)) {
+            throw new ServiceException('The grid filter uses an operator that does not exist.');
+        }
+
         return match ($op) {
             'contains', 'startswith', 'endswith' => 'LIKE',
             'notcontains' => 'NOT LIKE',
             'isnull' => 'IS NULL',
             'isnotnull' => 'IS NOT NULL',
+            'in' => 'IN',
             default => $op,
         };
     }

@@ -538,7 +538,14 @@ class DataGridFilter extends AbstractFilter
             }
 
             $field = (string) $filterParam[0];
-            $op = (string) $filterParam[1];
+            // Checked before anything reads it: the operator ends up in the DQL text, and virtual fields receive it too.
+            $op = $filterParam[1];
+            if (!is_string($op) || !GridFilterHelper::isOperator($op)) {
+                throw new ServiceException(sprintf(
+                    'The grid filter on "%s" uses an operator that does not exist.',
+                    $field,
+                ));
+            }
 
             if (++$criteria > self::MAX_FILTER_CRITERIA) {
                 throw new GridQueryTooComplexException(sprintf(
