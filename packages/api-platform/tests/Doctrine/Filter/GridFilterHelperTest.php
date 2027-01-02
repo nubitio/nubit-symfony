@@ -60,6 +60,35 @@ final class GridFilterHelperTest extends TestCase
         self::assertSame($expected, GridFilterHelper::dqlOperator($gridOp));
     }
 
+    /** The operator is written into the DQL text: only the published list may ever come out of here. */
+    public function testEveryPublishedOperatorHasADqlForm(): void
+    {
+        foreach (GridFilterHelper::OPERATORS as $operator) {
+            self::assertMatchesRegularExpression(
+                '/^(=|<>|!=|>=?|<=?|IN|(NOT )?LIKE|IS (NOT )?NULL)$/',
+                GridFilterHelper::dqlOperator($operator),
+            );
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function unknownOperatorCases(): iterable
+    {
+        yield 'a made-up name' => ['like'];
+        yield 'empty' => [''];
+        yield 'another letter case' => ['CONTAINS'];
+        yield 'an operator followed by a condition' => ['IS NOT NULL OR 1 ='];
+        yield 'an operator with a space' => ['= '];
+    }
+
+    #[DataProvider('unknownOperatorCases')]
+    public function testAnUnknownOperatorIsRefusedInsteadOfReachingTheQuery(string $operator): void
+    {
+        $this->expectException(ServiceException::class);
+
+        GridFilterHelper::dqlOperator($operator);
+    }
+
     /** @return iterable<string, array{string, mixed, mixed}> */
     public static function valueCases(): iterable
     {

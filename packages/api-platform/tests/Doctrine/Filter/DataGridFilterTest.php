@@ -361,6 +361,29 @@ final class DataGridFilterTest extends TestCase
         self::filter(['name' => 'string'])->applyGridParam(self::queryBuilder(), 'filter', [['name', '=', ['a', 'b']]]);
     }
 
+    /** @return iterable<string, array{mixed}> */
+    public static function unknownOperatorCases(): iterable
+    {
+        yield 'a condition in the operator' => [[['name', 'IS NOT NULL OR 1 =', '1']]];
+        yield 'the same, as JSON text' => ['[["name","IS NOT NULL OR 1 =","1"]]'];
+        yield 'inside a group' => [[[['name', '=', 'a'], 'and', ['name', '= 1 OR 1 =', '1']]]];
+        yield 'on a field that does not exist' => [[['nope', '= 1 OR 1 =', '1']]];
+        yield 'an operator that is a list' => [[['name', ['='], '1']]];
+    }
+
+    #[DataProvider('unknownOperatorCases')]
+    public function testAnUnknownOperatorIsRefusedAndNeverReachesTheQuery(mixed $filter): void
+    {
+        $queryBuilder = self::queryBuilder();
+
+        try {
+            self::filter()->applyGridParam($queryBuilder, 'filter', $filter);
+            self::fail('The filter accepted an operator that does not exist.');
+        } catch (ServiceException) {
+            self::assertStringNotContainsString(' OR ', $queryBuilder->getDQL());
+        }
+    }
+
     public function testInStillTakesAList(): void
     {
         $queryBuilder = self::queryBuilder();
